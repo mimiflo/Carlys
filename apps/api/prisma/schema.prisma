@@ -1557,6 +1557,11 @@ model Food {
   updatedAt      DateTime  @updatedAt
 
   components MealComponent[]
+
+  /// La version de la table en service (`FoodsRepository.currentVersion`),
+  /// relue à CHAQUE recherche d'aliment : sans index, un tri des 3 200
+  /// lignes (1 ms, le premier coût SQL de la nutrition au banc de charge).
+  @@index([updatedAt(sort: Desc)])
 }
 
 /// Un aliment dans un repas COMPOSÉ, avec sa quantité en grammes.
