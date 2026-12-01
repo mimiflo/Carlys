@@ -318,15 +318,15 @@ ou `<env>.conf` pour ce qui diffère — ADR 0017), tous facultatifs.
 | -------------------------------- | ------- | ------------------------------------ |
 | `CARLYS_SCALE_MIN`               | 1       | plancher (2 en production)           |
 | `CARLYS_SCALE_MAX`               | `nproc` | plafond (6 en production, 2 en recette), borné par la plage de ports |
-| `CARLYS_SCALE_USERS_PER_REPLICA` | 250     | **1 600** dans `commun.conf`, mesuré ([capacite.md](capacite.md)) |
-| `CARLYS_SCALE_RPS_PER_REPLICA`   | 40      | **200** dans `commun.conf`, mesuré ([capacite.md](capacite.md))   |
+| `CARLYS_SCALE_USERS_PER_REPLICA` | 250     | **1 250** dans `commun.conf`, mesuré ([capacite.md](capacite.md)) |
+| `CARLYS_SCALE_RPS_PER_REPLICA`   | 40      | **220** dans `commun.conf`, mesuré ([capacite.md](capacite.md))   |
 | `CARLYS_SCALE_LATENCY_HIGH_MS`   | 750     | au-delà, un cran de plus             |
 | `CARLYS_SCALE_COOLDOWN_SECONDS`  | 300     | délai de garde, les deux sens        |
 | `CARLYS_SCALE_DOWN_PATIENCE`     | 3       | passages d'accord avant de réduire   |
 
-Les deux seuils de capacité sont **mesurés** depuis le 13 novembre 2026 : le
-banc de charge ([capacite.md](capacite.md)) les a posés à 70 % de ce qu'un
-exemplaire tient sur un cœur. Les autres valeurs sont des **points de départ
+Les deux seuils de capacité sont **mesurés** (1er décembre 2026, scénario
+complet) : le banc de charge ([capacite.md](capacite.md)) les a posés à
+70 % de ce qu'un exemplaire tient sur un cœur. Les autres valeurs sont des **points de départ
 raisonnables, pas des vérités**, et les seuils mesurés eux-mêmes le sont sur
 la machine du banc, pas sur le serveur. La
 seule bonne façon de les régler est de regarder `carlysctl status` sous charge
