@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
+import pino from 'pino';
+import { type Options } from 'pino-http';
 import { AllExceptionsFilter } from '../common/filters/all-exceptions.filter';
 import { ResponseEnvelopeInterceptor } from '../common/interceptors/response-envelope.interceptor';
 import { generateRequestId } from '../common/utilities/request-id';
@@ -35,8 +37,8 @@ import { WorkoutTemplatesModule } from '../modules/workout_templates/workout-tem
     AppConfigModule,
     LoggerModule.forRootAsync({
       inject: [AppConfigService],
-      useFactory: (config: AppConfigService) => ({
-        pinoHttp: {
+      useFactory: (config: AppConfigService) => {
+        const options: Options = {
           level: config.logLevel,
           genReqId: generateRequestId,
           autoLogging: {
@@ -59,15 +61,26 @@ import { WorkoutTemplatesModule } from '../modules/workout_templates/workout-tem
             ],
             remove: true,
           },
-          transport:
-            config.nodeEnv === 'development'
-              ? {
-                  target: 'pino-pretty',
-                  options: { singleLine: true, translateTime: 'SYS:HH:MM:ss' },
-                }
-              : undefined,
-        },
-      }),
+        };
+        if (config.nodeEnv === 'development') {
+          return {
+            pinoHttp: {
+              ...options,
+              transport: {
+                target: 'pino-pretty',
+                options: { singleLine: true, translateTime: 'SYS:HH:MM:ss' },
+              },
+            },
+          };
+        }
+        // Écriture ASYNCHRONE, par paquets de 4 Kio : la destination par
+        // défaut écrit CHAQUE ligne par un appel système bloquant, sur le fil
+        // qui sert les requêtes — 4,3 % du processeur d'un exemplaire au banc
+        // de charge (docs/deployment/capacite.md), et davantage quand le tube
+        // de Docker vers son journal ralentit. pino vide le tampon à la
+        // sortie du processus (arrêt normal comme `process.exit`).
+        return { pinoHttp: [options, pino.destination({ sync: false, minLength: 4096 })] };
+      },
     }),
     // La limitation de débit est décrite dans son propre module : le compteur
     // vit dans Redis, donc le même pour tous les réplicas de l'API.
