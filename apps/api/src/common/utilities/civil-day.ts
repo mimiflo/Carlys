@@ -15,16 +15,35 @@
  * `community` collerait deux modules métier qui n'ont rien à se dire.
  */
 
+const FORMATEURS = new Map<string, Intl.DateTimeFormat>();
+const FORMATEURS_MAX = 1_000;
+
+/**
+ * Un formateur par fuseau, gardé : en construire un coûte cent fois plus que
+ * s'en servir, et la série de constance l'appelait pour CHAQUE séance de
+ * chaque ami à l'ouverture du fil — 1,4 % du processeur au banc de charge
+ * (docs/deployment/capacite.md). Seuls les fuseaux reconnus s'y gardent (un
+ * inconnu lève à la construction), et pas plus de [FORMATEURS_MAX] : la
+ * mémoire reste bornée quoi que les clients envoient.
+ */
+function formateur(timeZone: string): Intl.DateTimeFormat {
+  const garde = FORMATEURS.get(timeZone);
+  if (garde) return garde;
+  // en-CA donne nativement YYYY-MM-DD.
+  const nouveau = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  if (FORMATEURS.size < FORMATEURS_MAX) FORMATEURS.set(timeZone, nouveau);
+  return nouveau;
+}
+
 /** `YYYY-MM-DD` de `date` dans `timeZone` (repli UTC si fuseau inconnu). */
 export function dayKeyInZone(date: Date, timeZone: string): string {
   try {
-    // en-CA donne nativement YYYY-MM-DD.
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(date);
+    return formateur(timeZone).format(date);
   } catch {
     return date.toISOString().slice(0, 10);
   }
