@@ -2,9 +2,10 @@
 --
 --   psql -v comptes=10000 -v hash='$argon2id$…' -f semer.sql <base>
 --
--- Jamais sur une base qui sert : le fichier TRONQUE les comptes du banc
--- (adresse en @carlys-bench.invalid) et la table d'aliments s'il la trouve
--- vide de vraies lignes CIQUAL. Il suppose le catalogue d'exercices déjà semé
+-- Jamais sur une base qui sert : le fichier SUPPRIME puis recrée les comptes
+-- du banc (adresse en @carlys-bench.invalid, tout leur historique avec eux),
+-- et remplit la table d'aliments si elle n'a aucune vraie ligne CIQUAL. Il
+-- suppose le catalogue d'exercices déjà semé
 -- (`node dist/cli/catalog-seed --sans-photos`).
 --
 -- Ce qu'il pose, par compte (même ordre de grandeur que l'audit du 25/09 :
@@ -13,7 +14,11 @@
 --   • 20 séances CLÔTURÉES sur 120 jours, 12 séries chacune (3 exercices) ;
 --   • les records qu'elles établissent ;
 --   • 60 repas sur 30 jours, chacun composé d'un aliment ;
---   • 10 pesées.
+--   • 10 pesées, 3 tours de taille et 3 masses grasses ;
+--   • cinq amis (le fil de la communauté a de quoi se lire), une ligue pour
+--     un compte sur deux, les droits premium pour un sur quatre.
+-- Les sessions ouvertes, elles, se remettent à neuf avant chaque palier :
+-- `sessions.sql`.
 -- Identifiants DÉTERMINISTES (md5 du rang) : le scénario k6 retrouve le
 -- compte n sans rien lire en base, et un second passage ne duplique rien.
 --
@@ -68,8 +73,10 @@ ON CONFLICT (code) DO NOTHING;
 DELETE FROM "User" WHERE email LIKE 'banc-%@carlys-bench.invalid';
 
 CREATE TEMP TABLE banc_comptes ON COMMIT DROP AS
-SELECT n, md5('banc-user-' || n)::uuid AS id
-FROM generate_series(1, :comptes) AS n;
+-- md5 de `banc-user-<n>`, aux chiffres de version (4) et de variante (8)
+-- d'un UUID v4 : la validation des DTO (`@IsUUID`) refuse les autres.
+SELECT n, (substr(h, 1, 12) || '4' || substr(h, 14, 3) || '8' || substr(h, 18, 15))::uuid AS id
+FROM generate_series(1, :comptes) AS n, md5('banc-user-' || n) AS h;
 
 INSERT INTO "User" (id, email, "friendCode", "emailVerifiedAt", "updatedAt")
 SELECT id, 'banc-' || n || '@carlys-bench.invalid',
@@ -164,6 +171,34 @@ INSERT INTO "BodyMetric" (id, "userId", "metricType", value, "measuredAt", "upda
 SELECT md5('banc-pesee-' || c.n || '-' || k)::uuid, c.id, 'WEIGHT_KG',
        55 + c.n % 40 + k * 0.1, now() - (k * 7 || ' days')::interval, now()
 FROM banc_comptes c, generate_series(1, 10) AS k;
+
+-- Mensurations : tour de taille et masse grasse, une par mois.
+INSERT INTO "BodyMetric" (id, "userId", "metricType", value, "measuredAt", "updatedAt")
+SELECT md5('banc-mensuration-' || c.n || '-' || t || '-' || k)::uuid, c.id, t::"BodyMetricType",
+       CASE WHEN t = 'WAIST_CM' THEN 70 + c.n % 30 ELSE 15 + c.n % 15 END,
+       now() - (k * 30 || ' days')::interval, now()
+FROM banc_comptes c, unnest(ARRAY['WAIST_CM', 'BODY_FAT_PERCENT']) AS t, generate_series(1, 3) AS k;
+
+-- ── Abonnés : un compte sur quatre a les droits premium (coach compris) ─
+INSERT INTO "UserEntitlement" (id, "userId", "entitlementKey", "isActive", "updatedAt")
+SELECT gen_random_uuid(), c.id, k, true, now()
+FROM banc_comptes c
+CROSS JOIN unnest(ARRAY['unlimited_programs', 'advanced_statistics', 'premium_exercises',
+                        'cloud_backup', 'priority_support', 'ai_coaching']) AS k
+WHERE c.n % 4 = 0;
+
+-- ── Amis : chacun en a cinq (le fil de la communauté a de quoi se lire) ─
+INSERT INTO "Friendship" (id, "requesterId", "addresseeId", status, "respondedAt",
+                          "userLowId", "userHighId")
+SELECT gen_random_uuid(), a.id, b.id, 'ACCEPTED', now(),
+       least(a.id, b.id), greatest(a.id, b.id)
+FROM banc_comptes a
+JOIN generate_series(1, 5) AS d ON true
+JOIN banc_comptes b ON b.n = a.n + d
+ON CONFLICT DO NOTHING;
+
+INSERT INTO "CommunityPreference" ("userId", "sharesProgress", "joinsLeague", "updatedAt")
+SELECT id, true, n % 2 = 0, now() FROM banc_comptes;
 
 COMMIT;
 ANALYZE;

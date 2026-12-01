@@ -2,23 +2,33 @@
 # Banc de charge — la pile LOCALE mesurée : N exemplaires de l'API buildée
 # (`node dist/main`, NODE_ENV=production, réglages de commun.conf et
 # production.conf) derrière un Nginx monté comme en production (amont
-# least_conn + keepalive, snippets du dépôt).
+# least_conn + keepalive, snippets du dépôt), avec ce que l'API appelle :
+#   • un MinIO local (photos de repas, scans d'assiette) — le binaire
+#     officiel, ou construit depuis ses sources épinglées ($MINIO,
+#     docs/deployment/capacite.md dit comment) ;
+#   • les services tiers IMITÉS (faux/serveurs.mjs : Open Food Facts, worker
+#     du coach), que l'API joint par ses adresses de production grâce au
+#     préchargement faux/aiguillage.cjs. Rien ne sort de la machine.
 #
 #   local.sh demarrer <exemplaires> <DATABASE_URL> <REDIS_URL>
 #   local.sh arreter
 #
 # Exemplaire i (0, 1, …) : port 3101+i, épinglé sur le cœur i (`taskset`) —
 # en production un exemplaire par cœur, c'est la règle du plafond (nproc).
-# Nginx écoute sur 8080, épinglé sur le DERNIER cœur, avec le banc k6.
+# Nginx, MinIO, les faux services et le banc k6 : sur le DERNIER cœur.
 # L'API fait confiance à DEUX sauts (TRUST_PROXY_HOPS=2, la production) :
 # Nginx, puis le banc, qui joue le proxy de bord en posant X-Forwarded-For.
 #
-# Secrets : tirés au hasard à chaque démarrage, jamais écrits dans le dépôt.
-# Les URL publiques visent .invalid : l'API refuse de démarrer en production
-# sur une adresse locale, et le banc n'envoie ni e-mail ni fichier.
+# Secrets : tirés au hasard à chaque démarrage, jamais écrits dans le dépôt ;
+# banc.sh les relit dans $BANC_DIR/secrets.env (0600) pour signer les
+# webhooks et lire /metrics. Les URL publiques visent .invalid : l'API
+# refuse de démarrer en production sur une adresse locale, et le banc
+# n'envoie aucun e-mail.
 # Journaux et état : $BANC_DIR (défaut /tmp/carlys-banc-charge).
 # Profil processeur d'un exemplaire, écrit à son arrêt (`local.sh arreter`) :
 #   BANC_NODE_ARGS="--cpu-prof --cpu-prof-dir=/tmp/profils" local.sh demarrer …
+# Requêtes du coach en parallèle par exemplaire : BANC_COACH_PARALLELE (8),
+# soit COACH_MAX_CONCURRENT_REQUESTS.
 set -euo pipefail
 
 ici="$(cd "$(dirname "$0")" && pwd)"
@@ -39,55 +49,104 @@ conf() {
 
 arreter() {
   if [ -f "$dir/nginx.pid" ]; then nginx -p "$dir" -c "$dir/nginx.conf" -s stop 2> /dev/null || true; fi
-  for f in "$dir"/api-*.pid; do
+  for f in "$dir"/api-*.pid "$dir/minio.pid" "$dir/faux.pid"; do
     [ -f "$f" ] || continue
     kill "$(cat "$f")" 2> /dev/null || true
     rm -f "$f"
   done
+  sleep 1
+}
+
+# lancer <nom> <cœur> <commande…> : en arrière-plan, épinglé, journal et pid
+# dans $dir.
+lancer() {
+  local nom="$1" coeur="$2"
+  shift 2
+  taskset -c "$coeur" "$@" > "$dir/$nom.log" 2>&1 &
+  echo $! > "$dir/$nom.pid"
+}
+
+attendre() {
+  local i
+  for ((i = 0; i < 60; i++)); do
+    curl -fsS -o /dev/null "$1" 2> /dev/null && return 0
+    sleep 1
+  done
+  echo "$1 ne répond pas en 60 s (journaux : $dir)" >&2
+  exit 1
 }
 
 demarrer() {
-  local n="$1" database_url="$2" redis_url="$3" coeurs i port amont=""
+  local n="$1" database_url="$2" redis_url="$3" coeurs dernier i port amont=""
   coeurs="$(nproc)"
-  [ "$n" -ge 1 ] && [ "$n" -lt "$coeurs" ] || { echo "1 à $((coeurs - 1)) exemplaires sur $coeurs cœurs" >&2; exit 1; }
+  dernier=$((coeurs - 1))
+  [ "$n" -ge 1 ] && [ "$n" -lt "$coeurs" ] || { echo "1 à $dernier exemplaires sur $coeurs cœurs" >&2; exit 1; }
   arreter
   [ -f "$api/dist/main.js" ] || { echo "API non buildée : pnpm --filter @carlys/api build" >&2; exit 1; }
+  command -v "${MINIO:-minio}" > /dev/null || { echo "MinIO introuvable (MINIO=…)" >&2; exit 1; }
 
-  local jwt empreintes
-  jwt="$(openssl rand -hex 32)"
-  empreintes="$(openssl rand -hex 32)"
+  umask 077
+  cat > "$dir/secrets.env" << EOF
+JWT_ACCESS_SECRET=$(openssl rand -hex 32)
+LOG_FINGERPRINT_SECRET=$(openssl rand -hex 32)
+S3_ACCESS_KEY_ID=banc$(openssl rand -hex 4)
+S3_SECRET_ACCESS_KEY=$(openssl rand -hex 16)
+STRIPE_WEBHOOK_SECRET=whsec_$(openssl rand -hex 16)
+REVENUECAT_WEBHOOK_SECRET=$(openssl rand -hex 16)
+METRICS_TOKEN=$(openssl rand -hex 16)
+EOF
+  umask 022
+  set -a
+  # shellcheck source=/dev/null
+  . "$dir/secrets.env"
+  set +a
+
+  MINIO_ROOT_USER="$S3_ACCESS_KEY_ID" MINIO_ROOT_PASSWORD="$S3_SECRET_ACCESS_KEY" \
+    lancer minio "$dernier" "${MINIO:-minio}" server --quiet --address 127.0.0.1:9000 "$dir/minio-donnees"
+  lancer faux "$dernier" node "$ici/faux/serveurs.mjs"
+  attendre http://127.0.0.1:9000/minio/health/live
+
+  local environnement=(
+    PATH HOME NODE_ENV=production
+    DATABASE_URL="$database_url" REDIS_URL="$redis_url" TRUST_PROXY_HOPS=2
+    RATE_LIMIT_TTL_SECONDS="$(conf RATE_LIMIT_TTL_SECONDS)"
+    RATE_LIMIT_MAX_REQUESTS="$(conf RATE_LIMIT_MAX_REQUESTS)"
+    UV_THREADPOOL_SIZE="$(conf UV_THREADPOOL_SIZE)"
+    ARGON2_MEMORY_KIB="$(conf ARGON2_MEMORY_KIB)"
+    ARGON2_TIME_COST="$(conf ARGON2_TIME_COST)"
+    ARGON2_PARALLELISM="$(conf ARGON2_PARALLELISM)"
+    JWT_ACCESS_TTL_SECONDS="$(conf JWT_ACCESS_TTL_SECONDS)"
+    LOG_LEVEL="$(conf LOG_LEVEL)" SWAGGER_ENABLED=false
+    JWT_ACCESS_SECRET LOG_FINGERPRINT_SECRET METRICS_TOKEN
+    STRIPE_WEBHOOK_SECRET REVENUECAT_WEBHOOK_SECRET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY
+    STRIPE_PRICE_MONTHLY=price_banc_mensuel STRIPE_PRICE_YEARLY=price_banc_annuel
+    REVENUECAT_PRODUCT_MONTHLY=banc_mensuel REVENUECAT_PRODUCT_YEARLY=banc_annuel
+    COACH_ENABLED=true COACH_API_BASE_URL=http://ollama:11434/v1
+    COACH_MODEL=banc COACH_VISION_MODEL=banc-vision
+    COACH_MAX_CONCURRENT_REQUESTS="${BANC_COACH_PARALLELE:-8}"
+    CORS_ORIGINS=https://app.carlys.invalid PUBLIC_APP_URL=https://app.carlys.invalid
+    S3_ENDPOINT=http://minio:9000 S3_PUBLIC_BASE_URL=https://media.carlys.invalid/carlys-media
+    SMTP_HOST=smtp.invalid 'EMAIL_FROM=Carlys <no-reply@carlys.invalid>'
+  )
+  # Un nom seul prend la valeur de la variable du même nom.
+  for i in "${!environnement[@]}"; do
+    [[ "${environnement[$i]}" == *=* ]] || environnement[i]="${environnement[$i]}=${!environnement[$i]}"
+  done
+
+  # Le catalogue d'offres (Stripe, RevenueCat) que les webhooks référencent.
+  (cd "$api" && env -i "${environnement[@]}" node dist/cli/subscription-catalog > "$dir/catalogue.log" 2>&1)
+
   for ((i = 0; i < n; i++)); do
     port=$((3101 + i))
-    (
-      cd "$api"
-      env -i PATH="$PATH" HOME="$HOME" \
-        NODE_ENV=production PORT="$port" \
-        DATABASE_URL="$database_url" REDIS_URL="$redis_url" \
-        TRUST_PROXY_HOPS=2 \
-        RATE_LIMIT_TTL_SECONDS="$(conf RATE_LIMIT_TTL_SECONDS)" \
-        RATE_LIMIT_MAX_REQUESTS="$(conf RATE_LIMIT_MAX_REQUESTS)" \
-        UV_THREADPOOL_SIZE="$(conf UV_THREADPOOL_SIZE)" \
-        ARGON2_MEMORY_KIB="$(conf ARGON2_MEMORY_KIB)" \
-        ARGON2_TIME_COST="$(conf ARGON2_TIME_COST)" \
-        ARGON2_PARALLELISM="$(conf ARGON2_PARALLELISM)" \
-        JWT_ACCESS_TTL_SECONDS="$(conf JWT_ACCESS_TTL_SECONDS)" \
-        LOG_LEVEL="$(conf LOG_LEVEL)" SWAGGER_ENABLED=false COACH_ENABLED=false \
-        JWT_ACCESS_SECRET="$jwt" LOG_FINGERPRINT_SECRET="$empreintes" \
-        METRICS_TOKEN=banc-charge-metriques-locales \
-        CORS_ORIGINS=https://app.carlys.invalid PUBLIC_APP_URL=https://app.carlys.invalid \
-        S3_ENDPOINT=http://minio.invalid:9000 S3_ACCESS_KEY_ID=banc S3_SECRET_ACCESS_KEY=banc-secret \
-        S3_PUBLIC_BASE_URL=https://media.carlys.invalid/carlys-media \
-        SMTP_HOST=smtp.invalid EMAIL_FROM='Carlys <no-reply@carlys.invalid>' \
-        taskset -c "$i" node "$(conf CARLYS_API_NODE_OPTIONS)" ${BANC_NODE_ARGS:-} dist/main \
-        > "$dir/api-$port.log" 2>&1 &
-      echo $! > "$dir/api-$port.pid"
-    )
+    # shellcheck disable=SC2046,SC2086 # des listes d'options, découpées exprès
+    (cd "$api" && lancer "api-$port" "$i" env -i "${environnement[@]}" PORT="$port" \
+      node $(conf CARLYS_API_NODE_OPTIONS) --require "$ici/faux/aiguillage.cjs" ${BANC_NODE_ARGS:-} dist/main)
     amont+="    server 127.0.0.1:$port max_fails=3 fail_timeout=10s;"$'\n'
   done
 
   cat > "$dir/nginx.conf" << EOF
 worker_processes 1;
-worker_cpu_affinity $(printf '1%0*d' $((coeurs - 1)) 0);
+worker_cpu_affinity $(printf '1%0*d' "$dernier" 0);
 pid $dir/nginx.pid;
 error_log $dir/nginx-erreurs.log warn;
 worker_rlimit_nofile $(ulimit -Hn);
@@ -107,6 +166,8 @@ $amont    keepalive 32;
     include $depot/infrastructure/nginx/snippets/carlys-proxy.conf;
     include $depot/infrastructure/nginx/snippets/carlys-compression-api.conf;
     location /api/v1/auth/ { gzip off; proxy_pass http://carlys_api_banc; }
+    location ~ ^/api/v1/nutrition/meals/[^/]+/photo$ { client_max_body_size 6m; proxy_pass http://carlys_api_banc; }
+    location = /api/v1/nutrition/meal-scans { client_max_body_size 6m; proxy_pass http://carlys_api_banc; }
     location / { proxy_pass http://carlys_api_banc; }
   }
 }
@@ -114,19 +175,12 @@ EOF
   mkdir -p "$dir/nginx-tmp"
   nginx -p "$dir" -c "$dir/nginx.conf"
 
-  for ((i = 0; i < 60; i++)); do
-    local prets=0
-    for ((port = 3101; port < 3101 + n; port++)); do
-      curl -fsS -o /dev/null "http://127.0.0.1:$port/health/ready" 2> /dev/null && prets=$((prets + 1))
-    done
-    if [ "$prets" -eq "$n" ]; then
-      echo "$n exemplaire(s) prêt(s) derrière http://127.0.0.1:8080"
-      return 0
-    fi
-    sleep 1
+  for ((port = 3101; port < 3101 + n; port++)); do
+    attendre "http://127.0.0.1:$port/health/ready"
   done
-  echo "exemplaires pas prêts en 60 s : $dir/api-*.log" >&2
-  exit 1
+  echo "$n exemplaire(s) prêt(s) derrière http://127.0.0.1:8080"
+
+  (cd "$api" && BANC_URL=http://127.0.0.1:8080 DATABASE_URL="$database_url" node "$ici/preparer.mjs" "$dir/admin-jetons.json")
 }
 
 case "${1:-}" in
