@@ -72,7 +72,7 @@ export class PresenceService {
     const seau = this.seau;
     seau.vus.add(userId);
     try {
-      await this.redis
+      const resultats = await this.redis
         .getClient()
         .pipeline()
         .pfadd(key, userId)
@@ -81,9 +81,16 @@ export class PresenceService {
         // cran à chaque tour d'horloge.
         .expire(key, this.config.presenceWindowSeconds + 60)
         .exec();
+      // Un pipeline ne REJETTE pas quand une commande échoue : il rend
+      // [[erreur, null], …]. Relancée, l'erreur passe par le même chemin.
+      const refus = resultats?.find(([erreur]) => erreur !== null)?.[0];
+      if (refus) throw refus;
     } catch (error) {
       seau.vus.delete(userId);
-      this.logger.warn({ err: error, userId }, 'Présence non enregistrée (Redis indisponible)');
+      this.logger.warn(
+        { err: error, userId },
+        'Présence non enregistrée (Redis indisponible ou commande refusée)',
+      );
     }
   }
 

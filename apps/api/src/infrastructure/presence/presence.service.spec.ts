@@ -17,8 +17,9 @@ function stubs() {
   };
   const redis = { getClient: () => ({ pipeline: () => pipeline }) } as unknown as RedisService;
   const config = { presenceWindowSeconds: 300 } as AppConfigService;
-  const logger = { warn: jest.fn() } as unknown as PinoLogger;
-  return { service: new PresenceService(redis, config, logger), pfadd, exec };
+  const warn = jest.fn();
+  const logger = { warn } as unknown as PinoLogger;
+  return { service: new PresenceService(redis, config, logger), pfadd, exec, warn };
 }
 
 describe('PresenceService.touch', () => {
@@ -61,5 +62,22 @@ describe('PresenceService.touch', () => {
     await service.touch('u1');
 
     expect(exec).toHaveBeenCalledTimes(2);
+  });
+
+  it('une COMMANDE refusée par Redis (pipeline résolu avec erreur) ne compte pas non plus', async () => {
+    jest.useFakeTimers({ now: new Date('2026-11-06T10:00:05Z') });
+    const { service, exec, warn } = stubs();
+    // ioredis ne rejette pas un pipeline dont une commande échoue : il rend
+    // [[erreur, null], …]. Sans lecture, la personne restait marquée.
+    exec.mockResolvedValueOnce([
+      [new Error('WRONGTYPE Operation against a key holding the wrong kind of value'), null],
+      [null, 1],
+    ]);
+
+    await service.touch('u1');
+    await service.touch('u1');
+
+    expect(exec).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });
