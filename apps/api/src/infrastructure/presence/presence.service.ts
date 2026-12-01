@@ -33,6 +33,19 @@ const MINUTE_MS = 60_000;
  */
 @Injectable()
 export class PresenceService {
+  /**
+   * Les personnes DÉJÀ écrites dans le seau de la minute en cours, par CE
+   * réplica. Le banc de charge du 6 novembre 2026 (docs/deployment/capacite.md)
+   * a mesuré un aller-retour Redis par requête authentifiée : 3,8 % du
+   * processeur d'un exemplaire, pour réécrire une personne que le seau
+   * contenait déjà — un HyperLogLog n'en compte pas deux fois. Une écriture
+   * par personne et par minute donne exactement le même compte.
+   *
+   * Bornée par construction : vidée à chaque minute, elle ne tient que les
+   * personnes actives de la minute sur ce réplica.
+   */
+  private seau = { cle: '', vus: new Set<string>() };
+
   constructor(
     private readonly redis: RedisService,
     private readonly config: AppConfigService,
@@ -42,11 +55,22 @@ export class PresenceService {
 
   /**
    * Enregistre une activité. Appelée une fois par requête authentifiée, donc
-   * sur le chemin chaud : deux commandes envoyées en un seul aller-retour, et
-   * jamais d'attente qui retarderait la réponse (l'appelant ne l'attend pas).
+   * sur le chemin chaud : au plus un aller-retour par personne et par minute
+   * (deux commandes en un), et jamais d'attente qui retarderait la réponse
+   * (l'appelant ne l'attend pas).
    */
   async touch(userId: string): Promise<void> {
     const key = this.bucketKey(Date.now());
+    if (this.seau.cle !== key) {
+      this.seau = { cle: key, vus: new Set() };
+    }
+    if (this.seau.vus.has(userId)) {
+      return;
+    }
+    // Marquée AVANT l'aller-retour : les requêtes concurrentes de la même
+    // personne n'en lancent pas chacune un. Démarquée s'il échoue.
+    const seau = this.seau;
+    seau.vus.add(userId);
     try {
       await this.redis
         .getClient()
@@ -58,6 +82,7 @@ export class PresenceService {
         .expire(key, this.config.presenceWindowSeconds + 60)
         .exec();
     } catch (error) {
+      seau.vus.delete(userId);
       this.logger.warn({ err: error, userId }, 'Présence non enregistrée (Redis indisponible)');
     }
   }
