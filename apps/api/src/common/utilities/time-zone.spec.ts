@@ -74,4 +74,15 @@ describe('fuseaux horaires IANA', () => {
     // `Intl.supportedValuesOf('timeZone')`, ce qui est exactement le piège.
     expect(isIanaTimeZone(safeTimeZone(null))).toBe(true);
   });
+
+  it('la mémoire des fuseaux reconnus ne change aucune réponse, refus compris', () => {
+    // Deux passes : la seconde lit la mémoire pour les fuseaux reconnus, et
+    // doit reposer la question pour les refusés, qui n'y entrent jamais.
+    for (let passe = 0; passe < 2; passe += 1) {
+      expect(isIanaTimeZone('Europe/Paris')).toBe(true);
+      expect(isIanaTimeZone('europe/paris')).toBe(true);
+      expect(isIanaTimeZone('+05:30')).toBe(false);
+      expect(isIanaTimeZone('Mars/Olympus')).toBe(false);
+    }
+  });
 });
