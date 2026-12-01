@@ -75,14 +75,36 @@ describe('fuseaux horaires IANA', () => {
     expect(isIanaTimeZone(safeTimeZone(null))).toBe(true);
   });
 
-  it('la mémoire des fuseaux reconnus ne change aucune réponse, refus compris', () => {
-    // Deux passes : la seconde lit la mémoire pour les fuseaux reconnus, et
-    // doit reposer la question pour les refusés, qui n'y entrent jamais.
-    for (let passe = 0; passe < 2; passe += 1) {
-      expect(isIanaTimeZone('Europe/Paris')).toBe(true);
-      expect(isIanaTimeZone('europe/paris')).toBe(true);
-      expect(isIanaTimeZone('+05:30')).toBe(false);
-      expect(isIanaTimeZone('Mars/Olympus')).toBe(false);
+  it('un nom canonique se reconnaît par la liste, sans construire de formateur', () => {
+    // Construire un `Intl.DateTimeFormat` coûtait 1 % du processeur d'un
+    // exemplaire au banc de charge : chaque lecture de la progression la
+    // reposait pour le même `Europe/Paris`. Les noms canoniques — ce que les
+    // téléphones envoient presque toujours — se lisent dans la liste d'ICU.
+    const construit = jest.spyOn(Intl, 'DateTimeFormat');
+    try {
+      for (const zone of ['Pacific/Auckland', 'Europe/Paris', 'Asia/Tokyo', 'UTC']) {
+        expect(isIanaTimeZone(zone)).toBe(true);
+      }
+      expect(construit).not.toHaveBeenCalled();
+    } finally {
+      construit.mockRestore();
+    }
+  });
+
+  it('les alias et les autres casses passent toujours par ICU, sans rien garder', () => {
+    // Pas de mémoire des réponses : rien qu'un client puisse remplir en
+    // variant la casse. La réponse, elle, est celle d'avant.
+    const construit = jest.spyOn(Intl, 'DateTimeFormat');
+    try {
+      for (let passe = 0; passe < 2; passe += 1) {
+        expect(isIanaTimeZone('europe/paris')).toBe(true);
+        expect(isIanaTimeZone('Asia/Kolkata')).toBe(true);
+        expect(isIanaTimeZone('+05:30')).toBe(false);
+        expect(isIanaTimeZone('Mars/Olympus')).toBe(false);
+      }
+      expect(construit).toHaveBeenCalledTimes(8);
+    } finally {
+      construit.mockRestore();
     }
   });
 });

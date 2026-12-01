@@ -67,32 +67,23 @@ function nomCanonique(value: string): string | null {
 }
 
 /**
- * Les noms DÉJÀ reconnus. Construire un `Intl.DateTimeFormat` pour poser la
- * question coûtait 1 % du processeur d'un exemplaire au banc de charge du
- * 6 novembre 2026 (docs/deployment/capacite.md) : chaque lecture de la
- * progression la reposait pour le même `Europe/Paris`.
- *
- * Seules les réponses POSITIVES s'y gardent, et pas plus de
- * [RECONNUS_MAX] : la valeur peut venir d'un client, et ICU accepte un même
- * fuseau sous toutes ses casses — sans borne, n'importe qui la ferait
- * grossir. Au-delà, la question se repose, comme avant.
+ * Les noms qui se reconnaissent SANS ICU : la liste canonique, plus `UTC`.
+ * Construire un `Intl.DateTimeFormat` pour poser la question coûtait 1 % du
+ * processeur d'un exemplaire au banc de charge du 6 novembre 2026
+ * (docs/deployment/capacite.md) : chaque lecture de la progression la
+ * reposait pour le même `Europe/Paris`. Les téléphones envoient presque
+ * toujours un nom canonique ; les alias et les autres casses passent par
+ * ICU, comme avant, et rien ne se garde — aucune mémoire qu'un client
+ * remplirait en variant la casse.
  */
-const RECONNUS = new Set<string>();
-const RECONNUS_MAX = 1_000;
+const NOMS_DIRECTS: ReadonlySet<string> = new Set([...ZONES_CANONIQUES, UTC]);
 
 /** Vrai si `value` est un identifiant de fuseau IANA reconnu (ex. `Europe/Paris`). */
 export function isIanaTimeZone(value: unknown): value is string {
   if (typeof value !== 'string' || value.length === 0) {
     return false;
   }
-  if (RECONNUS.has(value)) {
-    return true;
-  }
-  const reconnu = estIana(value);
-  if (reconnu && RECONNUS.size < RECONNUS_MAX) {
-    RECONNUS.add(value);
-  }
-  return reconnu;
+  return NOMS_DIRECTS.has(value) || estIana(value);
 }
 
 function estIana(value: string): boolean {
