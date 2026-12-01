@@ -118,7 +118,7 @@ Rupture : p95 au-delà de 500 ms ou plus de 1 % d'erreurs.
 | Processeur | 4 cœurs Xeon 2,1 GHz (machine virtuelle), 15 Go | inconnu à ce jour |
 | Exemplaire de l'API | `node dist/main`, `NODE_ENV=production`, épinglé sur UN cœur (`taskset`) | conteneur sans borne de processeur |
 | Réglages | ceux de `commun.conf` et `production.conf`, lus par `local.sh` : `connection_limit=10`, `pool_timeout=20`, `UV_THREADPOOL_SIZE=8`, `--max-old-space-size=576`, Argon2 19 Mio / t=2, journaux `info` | les mêmes |
-| Devant l'API | Nginx 1.24, amont `least_conn` + `keepalive 32`, snippets du dépôt, `TRUST_PROXY_HOPS=2` | Nginx de l'hôte, derrière rtr1 |
+| Devant l'API | Nginx 1.24, amont `least_conn` + `keepalive 256` + `max_conns=128`, snippets du dépôt (503 propre compris), `TRUST_PROXY_HOPS=2` | Nginx de l'hôte, derrière rtr1 |
 | PostgreSQL | 16.15, partagé avec d'autres bases au repos, `random_page_cost=1.1` | 17, `max_connections=100` |
 | Redis | 7.0 | 7 |
 | k6 | sur la même machine, cœur 4 (avec Nginx) : 10 à 30 % d'un cœur | — |

@@ -14,7 +14,9 @@
 #     d'authentification ;
 #   - le flux SSE du coach passe évènement par évènement, sans être retenu ;
 #   - les photos (photo d'un repas, scan d'assiette) passent jusqu'à 6 Mio,
-#     quand tout autre corps reste coupé à 1 Mio.
+#     quand tout autre corps reste coupé à 1 Mio ;
+#   - l'API tombée ou saturée répond 503 + Retry-After à l'enveloppe d'erreur
+#     de l'API, jamais un 502 nu.
 #
 # Aucun droit root n'est requis : nginx tourne sur un port haut de la boucle
 # locale, avec ses fichiers dans un dossier jetable. Sans nginx sur la
@@ -244,6 +246,17 @@ verifier "la panne reste écrite pour les autres pages (témoin)" 2 \
   "$(grep -c 'upstream.*request: "GET /login?temoin=TEMOIN-' "$T/error.log" 2>/dev/null || true)"
 verifier "le 502 des pages à jeton reste au journal d'accès, jeton masqué" 2 \
   "$(grep -c '"GET /reset-password?token=\*\*\* HTTP/1.1" 502' "$T/access.log" 2>/dev/null || true)"
+
+echo
+echo "API tombée ou saturée : un 503 propre, jamais un 502 nu"
+for hote in api.carlys.example api-staging.carlys.example; do
+  curl -s -D "$T/entetes" -o "$T/corps" -H "Host: $hote" "http://127.0.0.1:$PORT/api/v1/petit" > /dev/null
+  verifier "$hote : statut" 503 "$(head -n 1 "$T/entetes" | cut -d ' ' -f 2)"
+  verifier "$hote : Retry-After" 2 "$(grep -i '^retry-after:' "$T/entetes" | tr -d '\r' | cut -d ' ' -f 2)"
+  verifier "$hote : HSTS conservé" 1 "$(grep -ci '^strict-transport-security:' "$T/entetes" || true)"
+  verifier "$hote : enveloppe d'erreur de l'API" SERVICE_UNAVAILABLE \
+    "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["error"]["code"])' "$T/corps" 2>/dev/null || true)"
+done
 
 printf '\n%s réussi(s), %s échec(s)\n' "$reussis" "$echecs"
 [ "$echecs" -eq 0 ]

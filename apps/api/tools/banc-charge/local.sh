@@ -27,6 +27,8 @@
 # Journaux et état : $BANC_DIR (défaut /tmp/carlys-banc-charge).
 # Profil processeur d'un exemplaire, écrit à son arrêt (`local.sh arreter`) :
 #   BANC_NODE_ARGS="--cpu-prof --cpu-prof-dir=/tmp/profils" local.sh demarrer …
+# Amont : max_conns et keepalive de la production (_replicas.sh), réglables
+# pour une expérience : BANC_MAX_CONNS (128), BANC_KEEPALIVE (256).
 # Requêtes du coach en parallèle par exemplaire : BANC_COACH_PARALLELE (8),
 # soit COACH_MAX_CONCURRENT_REQUESTS.
 set -euo pipefail
@@ -141,7 +143,7 @@ EOF
     # shellcheck disable=SC2046,SC2086 # des listes d'options, découpées exprès
     (cd "$api" && lancer "api-$port" "$i" env -i "${environnement[@]}" PORT="$port" \
       node $(conf CARLYS_API_NODE_OPTIONS) --require "$ici/faux/aiguillage.cjs" ${BANC_NODE_ARGS:-} dist/main)
-    amont+="    server 127.0.0.1:$port max_fails=3 fail_timeout=10s;"$'\n'
+    amont+="    server 127.0.0.1:$port max_fails=3 fail_timeout=10s max_conns=${BANC_MAX_CONNS:-128};"$'\n'
   done
 
   cat > "$dir/nginx.conf" << EOF
@@ -157,7 +159,7 @@ http {
   proxy_temp_path $dir/nginx-tmp;
   upstream carlys_api_banc {
     least_conn;
-$amont    keepalive 32;
+$amont    keepalive ${BANC_KEEPALIVE:-256};
     keepalive_requests 1000;
   }
   server {
@@ -165,6 +167,7 @@ $amont    keepalive 32;
     client_max_body_size 1m;
     include $depot/infrastructure/nginx/snippets/carlys-proxy.conf;
     include $depot/infrastructure/nginx/snippets/carlys-compression-api.conf;
+    include $depot/infrastructure/nginx/snippets/carlys-api-surcharge.conf;
     location /api/v1/auth/ { gzip off; proxy_pass http://carlys_api_banc; }
     location ~ ^/api/v1/nutrition/meals/[^/]+/photo$ { client_max_body_size 6m; proxy_pass http://carlys_api_banc; }
     location = /api/v1/nutrition/meal-scans { client_max_body_size 6m; proxy_pass http://carlys_api_banc; }

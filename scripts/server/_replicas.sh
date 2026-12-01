@@ -161,14 +161,15 @@ nginx_render_upstream() {
 # Écrit le : $(date -u '+%Y-%m-%dT%H:%M:%SZ') (UTC)
 # Exemplaires : $#
 #
-# Le raisonnement (pourquoi engendré, pourquoi least_conn, pourquoi keepalive)
+# Le raisonnement (pourquoi engendré, pourquoi least_conn, pourquoi keepalive,
+# pourquoi max_conns)
 # est dans infrastructure/nginx/carlys-api-upstream.conf.example.
 
 upstream $(nginx_upstream_name "$env_name") {
     least_conn;
 
-$(for port in "$@"; do printf '    server 127.0.0.1:%s max_fails=3 fail_timeout=10s;\n' "$port"; done)
-    keepalive 32;
+$(for port in "$@"; do printf '    server 127.0.0.1:%s max_fails=3 fail_timeout=10s max_conns=128;\n' "$port"; done)
+    keepalive 256;
     keepalive_requests 1000;
 }
 FIN

@@ -33,6 +33,16 @@
 # la panne d'UN exemplaire invisible au client, sans rien attendre de la
 # supervision — qui, elle, le remplacera.
 #
+# `max_conns=128` : au plus 128 requêtes EN COURS par exemplaire. Au-delà,
+# Nginx ne lui en confie pas d'autre ; si tous sont pleins, il répond tout de
+# suite 503 + Retry-After (snippets/carlys-api-surcharge.conf). Sans borne,
+# au banc de charge (docs/deployment/capacite.md), deux exemplaires saturés
+# s'effondraient : 76 % de 502, p95 8 s, les exemplaires écartés l'un après
+# l'autre par `max_fails`. À 128 : 11 % de refus immédiats, p95 0,43 s, et
+# trois fois plus de requêtes servies. 32 refusait trop (37 %), 64 se tenait
+# entre les deux. Un exemplaire sert ~300 req/s à ~3 ms de processeur
+# chacune : 128 en cours, c'est moins d'une demi-seconde d'attente.
+#
 # `keepalive` : sans lui, nginx ouvre une connexion TCP par requête vers
 # l'API. Il EXIGE `proxy_http_version 1.1` et `proxy_set_header Connection ""`,
 # tous deux dans snippets/carlys-proxy.conf — sans le second, nginx annonce
@@ -44,12 +54,16 @@
 # `keepalive_requests 1000` : nginx 1.18 (Debian 11, Ubuntu 22.04) ferme une
 # connexion gardée après 100 requêtes — sous charge, une réouverture toutes
 # les quelques secondes par exemplaire. 1000 est le défaut depuis 1.19.10.
+#
+# `keepalive 256` : au moins autant de connexions gardées que d'exemplaires
+# × max_conns utiles : sous charge, chaque requête au-delà rouvrait une
+# connexion.
 
 upstream carlys_api_production {
     least_conn;
 
-    server 127.0.0.1:3000 max_fails=3 fail_timeout=10s;
+    server 127.0.0.1:3000 max_fails=3 fail_timeout=10s max_conns=128;
 
-    keepalive 32;
+    keepalive 256;
     keepalive_requests 1000;
 }

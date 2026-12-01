@@ -240,9 +240,9 @@ poser_amont_initial() {
 upstream carlys_api_${env_name} {
     least_conn;
 
-    server 127.0.0.1:${premier_port} max_fails=3 fail_timeout=10s;
+    server 127.0.0.1:${premier_port} max_fails=3 fail_timeout=10s max_conns=128;
 
-    keepalive 32;
+    keepalive 256;
 }
 FIN
   chmod 644 "$cible"

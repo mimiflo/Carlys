@@ -1661,6 +1661,7 @@ quand c'est le cas ; en son absence, ce `git pull` suffit. Les snippets
 (`snippets/*.conf`) et `conf.d/carlys-journal.conf` suivent la même règle et
 se copient séparément : `carlys-proxy.conf` porte les en-têtes dont dépend
 l'adresse du client, `carlys-compression-api.conf` la compression du JSON,
+`carlys-api-surcharge.conf` le 503 propre d'une API saturée,
 `carlys-journal.conf` le journal d'accès sans jeton.
 
 **Et la configuration de rtr1 n'est dans aucun de ces dépôts.** Un changement
@@ -1730,7 +1731,7 @@ c'est ce champ qu'on suit d'une requête à l'autre.
 | Symptôme | Cause la plus fréquente |
 | --- | --- |
 | `nginx -t` échoue sur un `ssl_certificate` ou `/etc/letsencrypt/…` | un vhost d'une installation antérieure traîne dans `sites-enabled/` : plus aucun fichier du dépôt ne nomme de certificat. Listez `/etc/nginx/sites-enabled/` et retirez l'intrus |
-| `nginx -t` échoue sur un `include` introuvable | un des `snippets/*.conf` n'a pas été copié (étape 6) : `carlys-proxy.conf`, inclus partout, ou `carlys-compression-api.conf`, inclus par les vhosts `api`. Recopiez-les tous — et il vaut mieux ce refus qu'un Nginx qui servirait sans l'adresse du client |
+| `nginx -t` échoue sur un `include` introuvable | un des `snippets/*.conf` n'a pas été copié (étape 6) : `carlys-proxy.conf`, inclus partout, ou `carlys-compression-api.conf` et `carlys-api-surcharge.conf`, inclus par les vhosts `api`. Recopiez-les tous — et il vaut mieux ce refus qu'un Nginx qui servirait sans l'adresse du client |
 | `nginx -t` échoue sur `unknown log format "carlys_sans_jeton"` | `conf.d/carlys-journal.conf` manque dans `/etc/nginx/conf.d/` : rejouez `setup.sh`, ou copiez-le (étape 6). C'est lui qui retire du journal d'accès les jetons des liens de vérification et de réinitialisation |
 | 502 **sans ligne dans `/var/log/nginx/access.log`** d'ici | c'est le 502 de rtr1 : il ne joint pas `172.16.0.158:80`. Pare-feu (`CARLYS_PROXY_CIDR`, étape 2), Nginx arrêté, ou mauvaise adresse dans son `proxy_pass` |
 | 502 sur tous les hôtes, **avec** une ligne dans l'`access.log` | aucun conteneur ne tourne : le déploiement a échoué ou n'a pas eu lieu |
