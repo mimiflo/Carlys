@@ -24,7 +24,8 @@ shellcheck -x -S warning \
   scripts/server/*.sh scripts/server/carlysctl scripts/server/tests/*.sh \
   scripts/ci/*.sh scripts/ci/tests/*.sh \
   scripts/android_branding.sh scripts/mobile_platforms.sh scripts/bootstrap_mobile.sh \
-  infrastructure/minio/*.sh infrastructure/nginx/tests/*.sh
+  infrastructure/minio/*.sh infrastructure/nginx/tests/*.sh \
+  apps/api/tools/banc-charge/*.sh
 
 echo "── Dockerfile : manifestes avant sources ───────────────────────────"
 python3 scripts/ci/verifier_dockerfiles.py

@@ -37,6 +37,8 @@ on:
       # Le schéma de l'API : compose_test vérifie que chacune de ses variables
       # est portée par la configuration versionnée ou un gabarit (ADR 0017).
       - 'apps/api/src/config/*.ts'
+      # Le banc de charge (shellcheck), docs/deployment/capacite.md.
+      - 'apps/api/tools/banc-charge/*.sh'
       # La garde « build once » et le contrat de nommage qu'elle lit
       # (scripts/ci/tests/preuve_recette_test.sh).
       - '.github/workflows/mobile-production.yml'
@@ -59,6 +61,8 @@ on:
       - 'apps/admin/package.json'
       - 'packages/*/package.json'
       - 'apps/api/src/config/*.ts'
+      # Le banc de charge (shellcheck), docs/deployment/capacite.md.
+      - 'apps/api/tools/banc-charge/*.sh'
       - '.github/workflows/mobile-production.yml'
       - '.github/workflows/mobile-recette.yml'
       - '.github/workflows/infra-ci.yml'
