@@ -131,17 +131,33 @@ export function refresh() {
     JSON.stringify({ refreshToken }),
     params('refresh', { auth: false }),
   );
-  if (ok(res, 'refresh')) garder(data(res));
-  else etat.session = null;
+  if (ok(res, 'refresh')) {
+    garder(data(res));
+    return;
+  }
+  // Comme l'appli : seul un REFUS du jeton (401) mène à l'écran de connexion.
+  // Un serveur saturé (503, 429, coupure) garde la session, et l'appli
+  // réessaiera à l'ouverture suivante — se reconnecter sur un 503 ajouterait
+  // une rafale d'Argon2 à la saturation.
+  etat.session = null;
+  if (res.status === 401) {
+    etat.refresh = null;
+    etat.deconnecte = true;
+  }
 }
 
 /** Ouvrir l'application : rafraîchir passé deux minutes, se connecter s'il le faut. */
 export function ouvrir() {
-  if ((etat.debut && LOGIN_FORCE) || etat.deconnecte) login();
-  else if (!etat.session || Date.now() - etat.session.at > 120_000) refresh();
-  if (!etat.session) login();
+  if ((etat.debut && LOGIN_FORCE) || etat.deconnecte) {
+    // Sur l'écran de connexion : on y reste tant qu'elle n'aboutit pas.
+    login();
+    etat.deconnecte = etat.session === null;
+  } else if (!etat.session || Date.now() - etat.session.at > 120_000) {
+    refresh();
+    if (etat.deconnecte) login();
+  }
   etat.debut = false;
-  etat.deconnecte = etat.session === null;
+  if (etat.session) etat.deconnecte = false;
   return etat.session !== null;
 }
 
