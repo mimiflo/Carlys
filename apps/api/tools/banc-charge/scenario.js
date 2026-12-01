@@ -138,6 +138,14 @@ export const options = {
     ['http_req_duration{phase:palier,flux:non}', ['p(95)<1e9']],
     ['http_req_failed{phase:palier}', ['rate<=1']],
     ['http_reqs{phase:palier}', ['count>=0']],
+    // Ce qui échoue, par statut : 503 = délestage (refus propre), 502/504 =
+    // Nginx n'a pas eu de réponse (effondrement), 0 = pas de réponse du tout.
+    ...['palier', 'montee'].flatMap((phase) =>
+      ['0', '429', '502', '503', '504'].map((status) => [
+        `http_reqs{phase:${phase},status:${status}}`,
+        ['count>=0'],
+      ]),
+    ),
     ['http_req_duration{name:login}', ['p(95)<1e9']],
     // La montée, c'est la rafale : Argon2 et l'accueil contre tout le reste.
     ['http_req_duration{phase:montee,name:login}', ['p(95)<1e9']],
