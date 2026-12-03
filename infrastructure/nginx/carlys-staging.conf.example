@@ -63,7 +63,7 @@ server {
     # RÉPONSE, il traverse rtr1 jusqu'au navigateur, qui l'applique à l'origine
     # https://api-staging.carlys.example qu'il a réellement contactée. Le garder
     # protège si rtr1 oublie de le poser.
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    include snippets/carlys-hsts.conf;
     # Une API ne s'indexe pas, mais l'en-tête ne coûte rien et vaut pour les
     # réponses JSON qu'un moteur croiserait par un lien.
     add_header X-Robots-Tag "noindex, nofollow" always;
@@ -75,6 +75,14 @@ server {
     # 502 nu ; trop lent : un 504 à part, sans Retry-After (le snippet dit
     # pourquoi).
     include snippets/carlys-api-surcharge.conf;
+    # L'origine du back-office, pour les en-têtes CORS de ces refus
+    # (snippets/carlys-api-refus.conf) — la même que CORS_ORIGINS de l'API.
+    set $carlys_cors_origine "";
+    set $carlys_cors_identifiants "";
+    if ($http_origin = "https://app-staging.carlys.example") {
+        set $carlys_cors_origine $http_origin;
+        set $carlys_cors_identifiants true;
+    }
     # JSON compressé (×7 mesuré sur les routes chaudes) : chaque valeur est
     # justifiée dans le snippet.
     include snippets/carlys-compression-api.conf;
@@ -161,7 +169,7 @@ server {
     # dans conf.d/carlys-journal.conf, qui dit pourquoi).
     access_log /var/log/nginx/access.log carlys_sans_jeton;
 
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    include snippets/carlys-hsts.conf;
 
     # ── Ne pas se faire indexer, pour deux raisons ──────────────────────────
     # La première est évidente : un /privacy de recette référencé à la place
@@ -187,7 +195,7 @@ server {
 
     location /_next/static/ {
         proxy_pass http://carlys_admin_staging;
-        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        include snippets/carlys-hsts.conf;
         add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
         add_header Cache-Control "public, max-age=31536000, immutable" always;
         access_log off;
@@ -281,7 +289,7 @@ server {
     # dans conf.d/carlys-journal.conf, qui dit pourquoi).
     access_log /var/log/nginx/access.log carlys_sans_jeton;
 
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    include snippets/carlys-hsts.conf;
     add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
 
     client_max_body_size 1m;
@@ -295,13 +303,13 @@ server {
     # `GET /carlys-media/?list-type=2` anonyme rendait 200 et l'inventaire
     # complet des clés.
     location = /carlys-media/ {
-        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        include snippets/carlys-hsts.conf;
         add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
         return 404;
     }
 
     location /carlys-media/ {
-        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        include snippets/carlys-hsts.conf;
         add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
         add_header Cache-Control "public, max-age=31536000, immutable" always;
 

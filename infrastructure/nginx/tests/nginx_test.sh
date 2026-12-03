@@ -250,6 +250,8 @@ verifier "délai dépassé : statut" 504 "$(head -n 1 "$T/entetes504" | cut -d '
 verifier "délai dépassé : pas de Retry-After" 0 "$(grep -ci '^retry-after:' "$T/entetes504" || true)"
 verifier "délai dépassé : code de l'enveloppe" GATEWAY_TIMEOUT \
   "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["error"]["code"])' "$T/corps504" 2>/dev/null || true)"
+verifier "délai dépassé : requestId, une chaîne non vide" oui \
+  "$(python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["error"]["requestId"]; print("oui" if isinstance(r,str) and r else "non")' "$T/corps504" 2>/dev/null || true)"
 
 echo
 echo "journal d'erreurs sans jeton, amont tombé"
@@ -276,13 +278,32 @@ verifier "le 502 des pages à jeton reste au journal d'accès, jeton masqué" 2 
 
 echo
 echo "API tombée ou saturée : un 503 propre, jamais un 502 nu"
+# La valeur de l'en-tête $2 dans le fichier d'en-têtes $1, sans le \r final.
+entete() { { grep -i "^$2:" "$1" || true; } | head -n 1 | cut -d ' ' -f 2- | tr -d '\r'; }
+champ() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["error"][sys.argv[2]])' "$1" "$2" 2>/dev/null || true; }
 for hote in api.carlys.example api-staging.carlys.example; do
-  curl -s -D "$T/entetes" -o "$T/corps" -H "Host: $hote" "http://127.0.0.1:$PORT/api/v1/petit" > /dev/null
+  admin="https://${hote/api/app}"
+  curl -s -D "$T/entetes" -o "$T/corps" -H "Host: $hote" -H "Origin: $admin" \
+    "http://127.0.0.1:$PORT/api/v1/petit" > /dev/null
   verifier "$hote : statut" 503 "$(head -n 1 "$T/entetes" | cut -d ' ' -f 2)"
-  verifier "$hote : Retry-After" 2 "$(grep -i '^retry-after:' "$T/entetes" | tr -d '\r' | cut -d ' ' -f 2)"
-  verifier "$hote : HSTS conservé" 1 "$(grep -ci '^strict-transport-security:' "$T/entetes" || true)"
-  verifier "$hote : enveloppe d'erreur de l'API" SERVICE_UNAVAILABLE \
-    "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["error"]["code"])' "$T/corps" 2>/dev/null || true)"
+  verifier "$hote : Retry-After" 2 "$(entete "$T/entetes" retry-after)"
+  verifier "$hote : HSTS conservé" "max-age=31536000; includeSubDomains" \
+    "$(entete "$T/entetes" strict-transport-security)"
+  verifier "$hote : jamais indexé" "noindex, nofollow" "$(entete "$T/entetes" x-robots-tag)"
+  verifier "$hote : nosniff" nosniff "$(entete "$T/entetes" x-content-type-options)"
+  # L'enveloppe du contrat (packages/api-contracts) : SERVICE_BUSY, et un
+  # requestId CHAÎNE — celui de Nginx, renvoyé aussi en en-tête.
+  verifier "$hote : code de l'enveloppe" SERVICE_BUSY "$(champ "$T/corps" code)"
+  id="$(entete "$T/entetes" x-request-id)"
+  verifier "$hote : requestId = X-Request-Id, non vide" "oui $id" \
+    "$([ -n "$id" ] && echo oui) $(champ "$T/corps" requestId)"
+  # Le back-office (une page web) doit pouvoir LIRE ce refus et son délai.
+  verifier "$hote : CORS, origine du back-office" "$admin" "$(entete "$T/entetes" access-control-allow-origin)"
+  verifier "$hote : CORS, avec identifiants" true "$(entete "$T/entetes" access-control-allow-credentials)"
+  verifier "$hote : CORS, Retry-After lisible" Retry-After "$(entete "$T/entetes" access-control-expose-headers)"
+  curl -s -D "$T/entetes" -o /dev/null -H "Host: $hote" -H "Origin: https://ailleurs.example" \
+    "http://127.0.0.1:$PORT/api/v1/petit" > /dev/null
+  verifier "$hote : CORS, aucune autre origine" "" "$(entete "$T/entetes" access-control-allow-origin)"
 done
 
 printf '\n%s réussi(s), %s échec(s)\n' "$reussis" "$echecs"

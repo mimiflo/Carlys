@@ -114,7 +114,7 @@ server {
     # l'API : helmet ne le pose que sur les réponses produites par l'API, et
     # plusieurs réponses de ce fichier ne l'atteignent jamais (les 404 et 413
     # de Nginx, tout ce que sert le vhost `media` depuis MinIO).
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    include snippets/carlys-hsts.conf;
 
     # Corps JSON : même plafond que l'API (MAX_JSON_BODY_SIZE = '1mb' dans
     # packages/shared-config). Les deux valeurs bougent ensemble ; au-delà,
@@ -126,6 +126,14 @@ server {
     # 502 nu ; trop lent : un 504 à part, sans Retry-After (le snippet dit
     # pourquoi).
     include snippets/carlys-api-surcharge.conf;
+    # L'origine du back-office, pour les en-têtes CORS de ces refus
+    # (snippets/carlys-api-refus.conf) — la même que CORS_ORIGINS de l'API.
+    set $carlys_cors_origine "";
+    set $carlys_cors_identifiants "";
+    if ($http_origin = "https://app.carlys.example") {
+        set $carlys_cors_origine $http_origin;
+        set $carlys_cors_identifiants true;
+    }
     # JSON compressé (×7 mesuré sur les routes chaudes) : chaque valeur est
     # justifiée dans le snippet.
     include snippets/carlys-compression-api.conf;
@@ -236,7 +244,7 @@ server {
     # dans conf.d/carlys-journal.conf, qui dit pourquoi).
     access_log /var/log/nginx/access.log carlys_sans_jeton;
 
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    include snippets/carlys-hsts.conf;
 
     # Le navigateur parle à l'API DIRECTEMENT (api.carlys.example), pas au
     # travers de Next : aucun dépôt de fichier ne transite par cet hôte.
@@ -251,7 +259,7 @@ server {
     # perdrait silencieusement sa protection.
     location /_next/static/ {
         proxy_pass http://carlys_admin_production;
-        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        include snippets/carlys-hsts.conf;
         add_header Cache-Control "public, max-age=31536000, immutable" always;
         access_log off;
     }
@@ -297,7 +305,7 @@ server {
     # dans conf.d/carlys-journal.conf, qui dit pourquoi).
     access_log /var/log/nginx/access.log carlys_sans_jeton;
 
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    include snippets/carlys-hsts.conf;
 
     # Lecture seule : aucun corps de requête n'a de raison d'arriver ici.
     client_max_body_size 1m;
@@ -320,7 +328,7 @@ server {
     # `location =` : correspondance EXACTE, donc uniquement la racine — les
     # objets, eux, portent une clé et passent par le bloc suivant.
     location = /carlys-media/ {
-        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        include snippets/carlys-hsts.conf;
         return 404;
     }
 
@@ -332,7 +340,7 @@ server {
         #
         # Répétition de HSTS pour la même raison qu'au-dessus : le premier
         # `add_header` de cette location fait oublier ceux du bloc `server`.
-        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        include snippets/carlys-hsts.conf;
         add_header Cache-Control "public, max-age=31536000, immutable" always;
 
         # Média public = média sans identité. Rien n'entre, rien ne sort :
