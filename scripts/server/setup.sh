@@ -238,6 +238,7 @@ poser_amont_initial() {
 # infrastructure/nginx/carlys-api-upstream.conf.example.
 
 upstream carlys_api_${env_name} {
+    zone carlys_api_${env_name} 64k;
     least_conn;
 
     server 127.0.0.1:${premier_port} max_fails=3 fail_timeout=10s max_conns=128;

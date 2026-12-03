@@ -15,7 +15,8 @@
 #
 # Exemplaire i (0, 1, …) : port 3101+i, épinglé sur le cœur i (`taskset`) —
 # en production un exemplaire par cœur, c'est la règle du plafond (nproc).
-# Nginx, MinIO, les faux services et le banc k6 : sur le DERNIER cœur.
+# Nginx (un worker par cœur, `worker_processes auto` comme sur le serveur,
+# tous épinglés), MinIO, les faux services et le banc k6 : sur le DERNIER cœur.
 # L'API fait confiance à DEUX sauts (TRUST_PROXY_HOPS=2, la production) :
 # Nginx, puis le banc, qui joue le proxy de bord en posant X-Forwarded-For.
 #
@@ -147,8 +148,8 @@ EOF
   done
 
   cat > "$dir/nginx.conf" << EOF
-worker_processes 1;
-worker_cpu_affinity $(printf '1%0*d' "$dernier" 0);
+worker_processes auto;
+worker_cpu_affinity$(for ((i = 0; i < coeurs; i++)); do printf ' 1%0*d' "$dernier" 0; done);
 pid $dir/nginx.pid;
 error_log $dir/nginx-erreurs.log warn;
 worker_rlimit_nofile $(ulimit -Hn);
@@ -158,6 +159,7 @@ http {
   client_body_temp_path $dir/nginx-tmp;
   proxy_temp_path $dir/nginx-tmp;
   upstream carlys_api_banc {
+    zone carlys_api_banc 64k;
     least_conn;
 $amont    keepalive ${BANC_KEEPALIVE:-256};
     keepalive_requests 1000;

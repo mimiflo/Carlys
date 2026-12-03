@@ -109,11 +109,19 @@ for env_name in production staging; do
       -e "s|/var/log/nginx/error.log|$T/error.log|" \
       -e "s|server 127.0.0.1:[0-9]*;|server 127.0.0.1:$APP;|" \
       "$NGINX_DIR/carlys-$env_name.conf.example" > "$T/sites/$env_name.conf"
-  printf 'upstream carlys_api_%s { server 127.0.0.1:%s; }\n' "$env_name" "$APP" > "$T/conf.d/amont-$env_name.conf"
+  # L'amont tel que carlysctl l'ENGENDRE (scripts/server/_replicas.sh), pas
+  # une copie : ce que le test charge est ce que le serveur chargera.
+  ( . "$ICI/../../../scripts/server/_replicas.sh"; nginx_render_upstream "$env_name" "$APP" ) \
+    > "$T/conf.d/amont-$env_name.conf"
+done
+for env_name in production staging; do
+  verifier "amont $env_name : zone partagée entre les workers" 1 \
+    "$(grep -c "^    zone carlys_api_$env_name 64k;" "$T/conf.d/amont-$env_name.conf")"
 done
 # Le reste imite le nginx.conf de Debian/Ubuntu : un journal global au format
 # `combined`, `gzip on` sans types, conf.d puis sites.
 cat > "$T/nginx.conf" <<FIN
+worker_processes 2;
 pid $T/nginx.pid;
 error_log $T/error.log;
 events {}

@@ -33,6 +33,12 @@
 # la panne d'UN exemplaire invisible au client, sans rien attendre de la
 # supervision — qui, elle, le remplacera.
 #
+# `zone` : la mémoire PARTAGÉE de l'amont. Sans elle, chaque processus
+# worker de Nginx tient ses propres compteurs : `max_conns=128` valait 128
+# PAR WORKER — avec `worker_processes auto` sur quatre cœurs, 512 requêtes en
+# cours par exemplaire, et la borne ne bornait plus rien. `max_fails` aussi
+# se comptait par worker. 64 Kio tiennent largement six exemplaires.
+#
 # `max_conns=128` : au plus 128 requêtes EN COURS par exemplaire. Au-delà,
 # Nginx ne lui en confie pas d'autre ; si tous sont pleins, il répond tout de
 # suite 503 + Retry-After (snippets/carlys-api-surcharge.conf). Sans borne,
@@ -55,11 +61,15 @@
 # connexion gardée après 100 requêtes — sous charge, une réouverture toutes
 # les quelques secondes par exemplaire. 1000 est le défaut depuis 1.19.10.
 #
-# `keepalive 256` : au moins autant de connexions gardées que d'exemplaires
-# × max_conns utiles : sous charge, chaque requête au-delà rouvrait une
-# connexion.
+# `keepalive 256` : le nombre de connexions INACTIVES que CHAQUE worker garde
+# ouvertes vers l'amont, tous exemplaires confondus (la `zone` ne le partage
+# pas) ; une connexion libérée au-delà est fermée. Ce n'est pas une borne —
+# `max_conns` en est une. À 32, chaque pointe faisait fermer des connexions
+# aussitôt rouvertes ; 256 couvre ce que les exemplaires ont en cours au
+# bord de la saturation (~35 chacun, jusqu'à 128 au plus).
 
 upstream carlys_api_production {
+    zone carlys_api_production 64k;
     least_conn;
 
     server 127.0.0.1:3000 max_fails=3 fail_timeout=10s max_conns=128;
