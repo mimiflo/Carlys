@@ -1,5 +1,5 @@
 import { API_GLOBAL_PREFIX, API_VERSION, MAX_JSON_BODY_SIZE } from '@carlys/shared-config';
-import { ValidationPipe, VersioningType } from '@nestjs/common';
+import { type INestApplication, ValidationPipe, VersioningType } from '@nestjs/common';
 import { type NestExpressApplication } from '@nestjs/platform-express';
 import express from 'express';
 import helmet from 'helmet';
@@ -117,5 +117,18 @@ export function configureApp(app: NestExpressApplication): void {
     }),
   );
 
-  app.enableShutdownHooks();
+  activerArretPropre(app);
+}
+
+/**
+ * Ce que fait l'application quand on l'arrête (SIGTERM au déploiement) :
+ * Nest draine (`onModuleDestroy` : audit, e-mails, connexions), ferme le
+ * serveur, puis SORT par `process.exit(0)` au lieu de se renvoyer le signal.
+ * Le drainage est le même ; seule la toute dernière étape change, et elle
+ * déclenche l'évènement `exit`, où pino vide le journal encore en tampon
+ * (journal.ts). Code de sortie : 0 au lieu de 143 — `restart:
+ * unless-stopped` du compose ne le lit pas, et rien d'autre dans le dépôt.
+ */
+export function activerArretPropre(app: INestApplication): void {
+  app.enableShutdownHooks([], { useProcessExit: true });
 }

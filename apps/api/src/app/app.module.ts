@@ -2,13 +2,11 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
-import pino from 'pino';
-import { type Options } from 'pino-http';
 import { AllExceptionsFilter } from '../common/filters/all-exceptions.filter';
 import { ResponseEnvelopeInterceptor } from '../common/interceptors/response-envelope.interceptor';
-import { generateRequestId } from '../common/utilities/request-id';
 import { AppConfigModule } from '../config/app-config.module';
 import { AppConfigService } from '../config/app-config.service';
+import { journalPino } from './journal';
 import { PrismaModule } from '../database/prisma/prisma.module';
 import { RedisModule } from '../infrastructure/cache/redis.module';
 import { PresenceModule } from '../infrastructure/presence/presence.module';
@@ -37,50 +35,7 @@ import { WorkoutTemplatesModule } from '../modules/workout_templates/workout-tem
     AppConfigModule,
     LoggerModule.forRootAsync({
       inject: [AppConfigService],
-      useFactory: (config: AppConfigService) => {
-        const options: Options = {
-          level: config.logLevel,
-          genReqId: generateRequestId,
-          autoLogging: {
-            ignore: (request) =>
-              request.url?.startsWith('/health') === true ||
-              request.url?.startsWith('/metrics') === true,
-          },
-          // Secrets de requête, puis, par précaution, toute adresse e-mail
-          // qui atteindrait le journal sous un nom attendu : les appelants
-          // journalisent une EMPREINTE (common/utilities/log-privacy.ts),
-          // cette liste rattrape un oubli.
-          redact: {
-            paths: [
-              'req.headers.authorization',
-              'req.headers.cookie',
-              'to',
-              'email',
-              '*.email',
-              'identifier',
-            ],
-            remove: true,
-          },
-        };
-        if (config.nodeEnv === 'development') {
-          return {
-            pinoHttp: {
-              ...options,
-              transport: {
-                target: 'pino-pretty',
-                options: { singleLine: true, translateTime: 'SYS:HH:MM:ss' },
-              },
-            },
-          };
-        }
-        // Écriture ASYNCHRONE, par paquets de 4 Kio : la destination par
-        // défaut écrit CHAQUE ligne par un appel système bloquant, sur le fil
-        // qui sert les requêtes — 4,3 % du processeur d'un exemplaire au banc
-        // de charge (docs/deployment/capacite.md), et davantage quand le tube
-        // de Docker vers son journal ralentit. pino vide le tampon à la
-        // sortie du processus (arrêt normal comme `process.exit`).
-        return { pinoHttp: [options, pino.destination({ sync: false, minLength: 4096 })] };
-      },
+      useFactory: (config: AppConfigService) => journalPino(config),
     }),
     // La limitation de débit est décrite dans son propre module : le compteur
     // vit dans Redis, donc le même pour tous les réplicas de l'API.
