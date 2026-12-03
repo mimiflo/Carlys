@@ -7,6 +7,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { AdminUserStatus } from '@prisma/client';
 import { type Request } from 'express';
+import { cleHmac } from '../../../../common/security/cle-hmac';
 import { AppConfigService } from '../../../../config/app-config.service';
 import { ADMIN_JWT_AUDIENCE } from '../../application/admin-auth.service';
 import { AdminRepository, permissionsOf } from '../../infrastructure/admin.repository';
@@ -53,7 +54,8 @@ export class AdminAuthGuard implements CanActivate {
     let payload: AdminTokenPayload;
     try {
       payload = await this.jwt.verifyAsync<AdminTokenPayload>(token, {
-        secret: this.config.jwtAccessSecret,
+        // La clé déjà construite (voir cle-hmac.ts, qui justifie la conversion).
+        secret: cleHmac(this.config.jwtAccessSecret) as unknown as Buffer,
         algorithms: ['HS256'],
         issuer: this.config.jwtIssuer,
         audience: ADMIN_JWT_AUDIENCE,
