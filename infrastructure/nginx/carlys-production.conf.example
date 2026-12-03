@@ -122,8 +122,9 @@ server {
     client_max_body_size 1m;
 
     include snippets/carlys-proxy.conf;
-    # Saturé, tombé, trop lent : un 503 + Retry-After à l'enveloppe de l'API,
-    # jamais un 502 nu (le snippet dit pourquoi).
+    # Saturé ou tombé : un 503 + Retry-After à l'enveloppe de l'API, jamais un
+    # 502 nu ; trop lent : un 504 à part, sans Retry-After (le snippet dit
+    # pourquoi).
     include snippets/carlys-api-surcharge.conf;
     # JSON compressé (×7 mesuré sur les routes chaudes) : chaque valeur est
     # justifiée dans le snippet.

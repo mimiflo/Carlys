@@ -16,7 +16,8 @@
 #   - les photos (photo d'un repas, scan d'assiette) passent jusqu'à 6 Mio,
 #     quand tout autre corps reste coupé à 1 Mio ;
 #   - l'API tombée ou saturée répond 503 + Retry-After à l'enveloppe d'erreur
-#     de l'API, jamais un 502 nu.
+#     de l'API, jamais un 502 nu ; trop lente, un 504 à part, sans
+#     Retry-After (la requête a pu s'exécuter).
 #
 # Aucun droit root n'est requis : nginx tourne sur un port haut de la boucle
 # locale, avec ses fichiers dans un dossier jetable. Sans nginx sur la
@@ -61,6 +62,10 @@ gros = json.dumps({"data": [{"id": i, "nom": "Développé couché", "description
 class Gestion(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         journal.write(self.path + "\n")
+        if "/trop-lent" in self.path:
+            time.sleep(3)
+        elif "/lent" in self.path:
+            time.sleep(0.8)
         corps = (json.dumps({"data": {"ok": True}}) if self.path.startswith("/api/v1/petit") else gros).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json; charset=utf-8" if self.path.startswith("/api/") else "text/html")
@@ -85,7 +90,8 @@ class Gestion(http.server.BaseHTTPRequestHandler):
         self.send_header("X-Accel-Buffering", "no")
         self.end_headers()
         self.wfile.write(b"event: delta\ndata: {\"text\":\"Bon\"}\n\n"); self.wfile.flush()
-        time.sleep(1.5)
+        # Sous le délai de lecture d'une seconde du test (plus bas).
+        time.sleep(0.6)
         self.wfile.write(b"event: done\ndata: {}\n\n"); self.wfile.flush()
         self.close_connection = True
     def log_message(self, *a): pass
@@ -102,6 +108,9 @@ done
 mkdir -p "$T/sites" "$T/conf.d" "$T/snippets" "$T/tmp"
 chmod 1777 "$T/tmp"
 cp "$NGINX_DIR"/snippets/*.conf "$T/snippets/"
+# Seul écart avec le dépôt : un délai de lecture d'une seconde au lieu de
+# 60, pour obtenir un 504 sans attendre une minute.
+sed -i 's/^proxy_read_timeout .*/proxy_read_timeout 1s;/' "$T/snippets/carlys-proxy.conf"
 if [ -d "$NGINX_DIR/conf.d" ]; then cp "$NGINX_DIR"/conf.d/*.conf "$T/conf.d/"; fi
 for env_name in production staging; do
   sed -e "s|^\( *\)listen 80;|\1listen 127.0.0.1:$PORT;|" -e '/listen \[::\]:80;/d' \
@@ -206,7 +215,7 @@ verifier "le corps compressé se décompresse à l'identique" oui \
 echo
 echo "flux du coach relayé au fil de l'eau"
 for hote in api.carlys.example api-staging.carlys.example; do
-  debut="$(curl -s -N --max-time 1 -X POST -H "Host: $hote" \
+  debut="$(curl -s -N --max-time 0.4 -X POST -H "Host: $hote" \
     "http://127.0.0.1:$PORT/api/v1/coach/conversations/c/messages/stream" || true)"
   verifier "$hote : le premier évènement arrive avant la fin du flux" oui \
     "$(grep -q '^event: delta' <<< "$debut" && echo oui || echo non)"
@@ -231,6 +240,16 @@ for hote in api.carlys.example api-staging.carlys.example; do
   verifier "$hote : 3 Mio ailleurs dans l'API restent coupés à 1 Mio" 413 \
     "$(envoi "$hote" POST photo-3m.jpg /api/v1/nutrition/meals)"
 done
+
+echo
+echo "API trop lente : un 504 à part, sans invitation à réessayer"
+# La requête a pu s'exécuter : la rejouer d'office pourrait la doubler.
+curl -s -D "$T/entetes504" -o "$T/corps504" -H "Host: api.carlys.example" \
+  "http://127.0.0.1:$PORT/api/v1/trop-lent" > /dev/null
+verifier "délai dépassé : statut" 504 "$(head -n 1 "$T/entetes504" | cut -d ' ' -f 2)"
+verifier "délai dépassé : pas de Retry-After" 0 "$(grep -ci '^retry-after:' "$T/entetes504" || true)"
+verifier "délai dépassé : code de l'enveloppe" GATEWAY_TIMEOUT \
+  "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["error"]["code"])' "$T/corps504" 2>/dev/null || true)"
 
 echo
 echo "journal d'erreurs sans jeton, amont tombé"

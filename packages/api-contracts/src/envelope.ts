@@ -28,6 +28,12 @@ export const apiErrorCodeSchema = z.enum([
   'SERVICE_UNAVAILABLE',
   /** Service debout mais saturé (file du coach pleine) : réessayer bientôt. */
   'SERVICE_BUSY',
+  /**
+   * Posé par Nginx (snippets/carlys-api-surcharge.conf) : l'API a reçu la
+   * requête mais n'a pas répondu à temps. Elle a pu aboutir — vérifier avant
+   * de recommencer, jamais de nouvel essai automatique.
+   */
+  'GATEWAY_TIMEOUT',
 ]);
 
 export type ApiErrorCode = z.infer<typeof apiErrorCodeSchema>;

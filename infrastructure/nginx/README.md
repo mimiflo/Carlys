@@ -50,7 +50,7 @@ doit jamais produire un `http://`.
 | ------- | ---- |
 | `snippets/carlys-proxy.conf` | en-têtes de proxy, partagés par les six vhosts |
 | `snippets/carlys-compression-api.conf` | compression gzip du JSON des deux vhosts `api` ; chaque valeur y est justifiée et mesurée |
-| `snippets/carlys-api-surcharge.conf` | API saturée ou tombée : 503 + `Retry-After` à l'enveloppe d'erreur de l'API, jamais un 502 nu (inclus par les deux vhosts `api`) |
+| `snippets/carlys-api-surcharge.conf` | API saturée ou tombée : 503 + `Retry-After` à l'enveloppe d'erreur de l'API, jamais un 502 nu ; trop lente : 504 `GATEWAY_TIMEOUT`, sans `Retry-After` (inclus par les deux vhosts `api`) |
 | `conf.d/carlys-journal.conf` | niveau `http` : le format de journal `carlys_sans_jeton`, qui masque la valeur de tout paramètre `…token=` dans la requête et le Referer. Installé par `setup.sh` dans `/etc/nginx/conf.d/` ; sans lui, `nginx -t` refuse les vhosts (« unknown log format »). Le journal d'ERREURS n'a pas de format : les deux pages à jeton (`/verify-email`, `/reset-password`) y sont donc réduites au niveau `emerg` par leur propre `location` dans les vhosts `app`, sans quoi un 502 de l'admin y recopierait le jeton en clair |
 | `tests/nginx_test.sh` | charge ces vhosts dans un vrai nginx devant une application factice : aucun jeton au journal d'accès, ni au journal d'erreurs quand l'amont est tombé, liens intacts, JSON compressé même relayé en HTTP/1.0, jamais les réponses d'authentification |
 | `carlys-api-upstream.conf.example` | gabarit de l'amont **engendré** de l'API — le fichier réel est écrit par `carlysctl` |
