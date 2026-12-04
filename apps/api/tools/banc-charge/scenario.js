@@ -27,6 +27,8 @@
 // MODE=rafale : tout le monde ouvre l'application dans la même fenêtre de
 // RAFALE_S secondes (une notification, le pic du matin) ; RAFALE_LOGIN=1 :
 // et chacun se CONNECTE (Argon2) au lieu de rafraîchir.
+// RAFALE_CONNEXIONS=N : pendant la tenue, N connexions Argon2 en 10 s par
+// d'autres comptes ; ce qui part pendant ce temps porte `rafale:oui`.
 //
 // Chaque VU a SA propre adresse (X-Forwarded-For, 10.x.y.z) : la limite par
 // adresse mesurerait sinon le limiteur, pas l'API. L'API doit donc faire
@@ -41,8 +43,11 @@ import {
   HOLD_S,
   marquerPhase,
   ouvrir,
+  login,
   pick,
   premium,
+  RAFALE_CONNEXIONS,
+  RAFALE_DEBUT_S,
   RAMP_S,
   think,
   VUS,
@@ -56,6 +61,12 @@ import { progression, santeConnectee } from './parcours/progression.js';
 import { modeles, seance } from './parcours/seance.js';
 
 export { admin, webhooks };
+
+/** Une connexion de la rafale (RAFALE_CONNEXIONS) : un compte que nul VU n'ouvre. */
+export function connexion() {
+  marquerPhase();
+  login();
+}
 
 const ROUTES = [
   'login',
@@ -131,6 +142,17 @@ export const options = {
       duration: `${RAMP_S + HOLD_S}s`,
       preAllocatedVUs: 2,
     },
+    ...(RAFALE_CONNEXIONS > 0 && {
+      connexions: {
+        executor: 'constant-arrival-rate',
+        exec: 'connexion',
+        rate: RAFALE_CONNEXIONS,
+        timeUnit: '10s',
+        duration: '10s',
+        startTime: `${RAFALE_DEBUT_S}s`,
+        preAllocatedVUs: RAFALE_CONNEXIONS,
+      },
+    }),
   },
   // Les seuils ne jugent rien (banc.sh juge) : ils font seulement apparaître
   // chaque sous-mesure dans le résumé JSON.
@@ -154,6 +176,16 @@ export const options = {
     ['http_req_duration{phase:montee,flux:non}', ['p(95)<1e9']],
     ['http_req_failed{phase:montee}', ['rate<=1']],
     ...ROUTES.map((name) => [`http_req_duration{phase:palier,name:${name}}`, ['p(95)<1e9']]),
+    // Pendant une rafale de connexions (RAFALE_CONNEXIONS) : l'accueil et
+    // tout le reste, à côté des connexions elles-mêmes.
+    ['http_req_duration{rafale:oui,name:accueil}', ['p(95)<1e9']],
+    ['http_req_duration{rafale:oui,name:login}', ['p(95)<1e9']],
+    ['http_req_duration{rafale:oui,flux:non}', ['p(95)<1e9']],
+    ['http_req_failed{rafale:oui}', ['rate<=1']],
+    ...['200', '503'].flatMap((status) => [
+      [`http_reqs{rafale:oui,name:login,status:${status}}`, ['count>=0']],
+      [`http_reqs{rafale:oui,name:accueil,status:${status}}`, ['count>=0']],
+    ]),
   ]),
   summaryTrendStats: ['avg', 'med', 'p(95)', 'p(99)', 'max'],
   // Trois connexions par appareil au plus, comme un client HTTP/1.1 : au-delà,

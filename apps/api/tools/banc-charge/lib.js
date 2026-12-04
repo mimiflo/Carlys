@@ -22,6 +22,16 @@ export const RAMP_S = RAFALE
   : Math.max(30, Math.ceil(VUS / Number(__ENV.LOGINS_PAR_S || 15)));
 // Assez long pour que les séances (6 à 12 séries) s'y CLÔTURENT.
 export const HOLD_S = Number(__ENV.TENUE_S || 300);
+// RAFALE_CONNEXIONS=N : N connexions Argon2 en 10 s, au MILIEU de la tenue,
+// par d'autres comptes que ceux des VU (scénario `connexions`). Les requêtes
+// envoyées pendant la fenêtre (la rafale et les 20 s qui suivent) portent
+// `rafale:oui` : la latence de l'accueil s'y lit à part.
+export const RAFALE_CONNEXIONS = Number(__ENV.RAFALE_CONNEXIONS || 0);
+export const RAFALE_DEBUT_S = RAMP_S + Math.floor(HOLD_S / 2);
+function pendantLaRafale() {
+  const t = exec.instance.currentTestRunDuration / 1000 - RAFALE_DEBUT_S;
+  return RAFALE_CONNEXIONS > 0 && t >= 0 && t < 30;
+}
 
 /** `montee` puis `palier` : seule la tenue est comptée par banc.sh. */
 export function marquerPhase() {
@@ -72,7 +82,8 @@ function ip() {
 export function params(name, extra = {}) {
   const headers = { 'content-type': 'application/json', 'x-forwarded-for': ip(), ...extra.headers };
   if (etat.session && extra.auth !== false) headers.authorization = `Bearer ${etat.session.access}`;
-  return { headers, tags: { name }, timeout: extra.timeout || '60s' };
+  const tags = pendantLaRafale() ? { name, rafale: 'oui' } : { name };
+  return { headers, tags, timeout: extra.timeout || '60s' };
 }
 
 export function ok(res, name, expected = [200]) {

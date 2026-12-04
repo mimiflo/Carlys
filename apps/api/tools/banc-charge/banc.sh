@@ -5,6 +5,7 @@
 #   banc.sh [--url http://127.0.0.1:8080] [--paliers 50,100,200,400,800]
 #           [--tenue 300] [--pause 1] [--k6-coeurs 3] [--sans-attente] [--sortie <dossier>]
 #           [--cache-froid] [--fond] [--rafale <secondes>] [--rafale-login]
+#           [--rafale-connexions <N>]
 #
 # --cache-froid vide Redis (REDIS_URL) avant chaque palier : un redémarrage
 # de Redis ou de la pile — caches, compteurs, sessions mémorisées, tout
@@ -14,6 +15,9 @@
 # (supervision). --rafale S : tout le monde ouvre l'application en S secondes
 # (notification, pic du matin), avec --rafale-login chacun se CONNECTE
 # (Argon2) ; la ligne du tableau mesure alors la rafale, pas la tenue.
+# --rafale-connexions N : au milieu de la tenue, N connexions Argon2 en 10 s
+# par d'autres comptes ; la latence de l'accueil pendant ce temps se lit à
+# part (rafale-<VU>.txt).
 #
 # --pause multiplie les pauses du scénario : 0.5 double le débit de chaque
 # VU, pour charger plusieurs exemplaires sans dépasser les descripteurs de
@@ -42,7 +46,7 @@ tenue=300
 pause=1
 k6_coeurs=""
 attendre=oui
-cache_froid=non fond=non rafale="" rafale_login=0
+cache_froid=non fond=non rafale="" rafale_login=0 rafale_connexions=0
 banc_dir="${BANC_DIR:-/tmp/carlys-banc-charge}"
 sortie="$banc_dir/resultats-$(date -u +%Y%m%dT%H%M%SZ)"
 k6="${K6:-k6}"
@@ -60,6 +64,7 @@ while [ $# -gt 0 ]; do
     --fond) fond=oui; shift ;;
     --rafale) rafale="$2"; shift 2 ;;
     --rafale-login) rafale_login=1; shift ;;
+    --rafale-connexions) rafale_connexions="$2"; shift 2 ;;
     *) echo "option inconnue : $1" >&2; exit 2 ;;
   esac
 done
@@ -181,7 +186,7 @@ for vus in "${liste[@]}"; do
   [ -n "$k6_coeurs" ] && lanceur=(taskset -c "$k6_coeurs")
   phase=palier
   [ -n "$rafale" ] && phase=montee
-  ADMIN_JETONS="$banc_dir/admin-jetons.json" MODE="${rafale:+rafale}" RAFALE_S="$rafale" RAFALE_LOGIN="$rafale_login" \
+  ADMIN_JETONS="$banc_dir/admin-jetons.json" MODE="${rafale:+rafale}" RAFALE_S="$rafale" RAFALE_LOGIN="$rafale_login" RAFALE_CONNEXIONS="$rafale_connexions" \
     "${lanceur[@]}" "$k6" run -q --no-color -e URL="$url" -e VUS="$vus" -e TENUE_S="$tenue" -e PAUSE="$pause" \
     --summary-export "$sortie/k6-$vus.json" "$ici/scenario.js" > "$sortie/k6-$vus.log" 2>&1 || true
   touch "$fin"
@@ -212,6 +217,11 @@ for vus in "${liste[@]}"; do
     | "  \(.key | sub(".*phase:"; "") | sub(",name:"; " ") | sub("}"; "")) : p95 \(.value["p(95)"] | round) ms, max \(.value.max | round) ms"' \
     "$sortie/k6-$vus.json" > "$sortie/routes-$vus.txt"
   cat "$sortie/routes-$vus.txt"
+  if [ "$rafale_connexions" -gt 0 ]; then
+    jq -r '.metrics | to_entries[] | select(.key | test("rafale:oui"))
+      | "  \(.key) : \(if .value["p(95)"] then "p95 \(.value["p(95)"] | round) ms" elif .value.count then "\(.value.count)" else "\(.value.value * 100 | round) %" end)"' \
+      "$sortie/k6-$vus.json" | tee "$sortie/rafale-$vus.txt"
+  fi
 
   if awk -v p="$p95" -v e="$erreurs" 'BEGIN { exit !(p > 500 || e > 1) }'; then
     echo "Rupture à $vus VU (p95 $p95 ms, erreurs $erreurs %) : paliers suivants inutiles." | tee -a "$sortie/paliers.md"
