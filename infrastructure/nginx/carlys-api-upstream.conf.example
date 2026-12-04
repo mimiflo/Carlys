@@ -77,3 +77,25 @@ upstream carlys_api_production {
     keepalive 256;
     keepalive_requests 1000;
 }
+
+# ── L'authentification sur son propre budget ─────────────────────────────────
+#
+# /api/v1/auth/ et /api/v1/admin/auth/ passent par CET amont (vhosts `api`) :
+# les mêmes exemplaires, mais au plus 32 requêtes en cours par exemplaire.
+# Une connexion coûte 28 ms de processeur (Argon2) — dix ouvertures
+# d'accueil — et une rafale (nouvelle version qui déconnecte, notification
+# à toute la base) remplissait les 128 places de l'amont principal : toutes
+# les routes recevaient alors des 503, pas seulement la connexion. Avec son
+# budget à part, la rafale est refusée au-delà de 32 (503 + Retry-After,
+# l'application réessaie), et le reste de l'application continue d'être
+# servi. Les limites de débit de l'API, elles, ne changent pas.
+
+upstream carlys_api_production_auth {
+    zone carlys_api_production_auth 64k;
+    least_conn;
+
+    server 127.0.0.1:3000 max_fails=3 fail_timeout=10s max_conns=32;
+
+    keepalive 64;
+    keepalive_requests 1000;
+}

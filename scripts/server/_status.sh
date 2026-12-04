@@ -22,8 +22,10 @@ status_ports_nginx() {
   local fichier
   fichier="$(nginx_upstream_file "$1")"
   [ -f "$fichier" ] || return 0
+  # Chaque port figure dans les DEUX amonts (principal, authentification) :
+  # une fois suffit.
   awk '/^[[:space:]]*server[[:space:]]+127\.0\.0\.1:/ {
-         sub(/^.*127\.0\.0\.1:/, ""); sub(/[^0-9].*$/, ""); print
+         sub(/^.*127\.0\.0\.1:/, ""); sub(/[^0-9].*$/, ""); if (!vu[$0]++) print
        }' "$fichier"
 }
 

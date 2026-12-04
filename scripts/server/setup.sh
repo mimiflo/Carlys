@@ -245,6 +245,15 @@ upstream carlys_api_${env_name} {
 
     keepalive 256;
 }
+
+upstream carlys_api_${env_name}_auth {
+    zone carlys_api_${env_name}_auth 64k;
+    least_conn;
+
+    server 127.0.0.1:${premier_port} max_fails=3 fail_timeout=10s max_conns=32;
+
+    keepalive 64;
+}
 FIN
   chmod 644 "$cible"
   ok "$cible"

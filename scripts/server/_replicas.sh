@@ -162,7 +162,7 @@ nginx_render_upstream() {
 # Exemplaires : $#
 #
 # Le raisonnement (pourquoi engendré, pourquoi zone, least_conn, keepalive,
-# max_conns)
+# max_conns, pourquoi un amont à part pour l'authentification)
 # est dans infrastructure/nginx/carlys-api-upstream.conf.example.
 
 upstream $(nginx_upstream_name "$env_name") {
@@ -171,6 +171,18 @@ upstream $(nginx_upstream_name "$env_name") {
 
 $(for port in "$@"; do printf '    server 127.0.0.1:%s max_fails=3 fail_timeout=10s max_conns=128;\n' "$port"; done)
     keepalive 256;
+    keepalive_requests 1000;
+}
+
+# L'authentification (/api/v1/auth/, /api/v1/admin/auth/) : les MÊMES
+# exemplaires, sous un budget à part — une rafale d'Argon2 ne prend pas les
+# places des autres routes.
+upstream $(nginx_upstream_name "$env_name")_auth {
+    zone $(nginx_upstream_name "$env_name")_auth 64k;
+    least_conn;
+
+$(for port in "$@"; do printf '    server 127.0.0.1:%s max_fails=3 fail_timeout=10s max_conns=32;\n' "$port"; done)
+    keepalive 64;
     keepalive_requests 1000;
 }
 FIN

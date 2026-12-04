@@ -449,10 +449,12 @@ n="$(cat "$f")"; [ "$n" != "?" ] && [ "$n" -gt 0 ] && echo $((n - 1)) > "$f"
 [ "$n" = '?' ] && { printf 'refus\n#--code--401'; exit 0; }
 printf 'carlys_api_http_requests_in_flight 1\ncarlys_api_ai_work_open %s\n\n#--code--200' "$n"
 FAUX
-  # Le faux rechargement : il note les ports que l'amont porte À CET INSTANT.
+  # Le faux rechargement : il note les ports que l'amont porte À CET INSTANT
+  # (une fois chacun : ils figurent dans l'amont principal ET dans celui de
+  # l'authentification).
   cat > "$BANC/bin/recharger-nginx" << 'FAUX'
 #!/usr/bin/env bash
-printf 'nginx %s\n' "$(grep -o '127.0.0.1:[0-9]*' "$CARLYS_NGINX_CONF_DIR"/*.conf | cut -d: -f2 | tr '\n' ' ')" >> "$FAUX_JOURNAL"
+printf 'nginx %s\n' "$(grep -o '127.0.0.1:[0-9]*' "$CARLYS_NGINX_CONF_DIR"/*.conf | cut -d: -f2 | awk '!vu[$0]++' | tr '\n' ' ')" >> "$FAUX_JOURNAL"
 FAUX
   chmod +x "$BANC/bin/curl" "$BANC/bin/recharger-nginx"
   mkdir -p "$BANC/nginx"

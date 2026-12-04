@@ -15,6 +15,8 @@
 #   - le flux SSE du coach passe évènement par évènement, sans être retenu ;
 #   - les photos (photo d'un repas, scan d'assiette) passent jusqu'à 6 Mio,
 #     quand tout autre corps reste coupé à 1 Mio ;
+#   - l'authentification a son propre budget de connexions : une rafale de
+#     connexions lentes est refusée au-delà, sans gêner les autres routes ;
 #   - l'API tombée ou saturée répond 503 + Retry-After à l'enveloppe d'erreur
 #     de l'API, jamais un 502 nu ; trop lente, un 504 à part, sans
 #     Retry-After (la requête a pu s'exécuter).
@@ -95,7 +97,10 @@ class Gestion(http.server.BaseHTTPRequestHandler):
         self.wfile.write(b"event: done\ndata: {}\n\n"); self.wfile.flush()
         self.close_connection = True
     def log_message(self, *a): pass
-http.server.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), Gestion).serve_forever()
+class Serveur(http.server.ThreadingHTTPServer):
+    # La file d'attente par défaut (5) refusait les rafales du test.
+    request_queue_size = 256
+Serveur(("127.0.0.1", int(sys.argv[1])), Gestion).serve_forever()
 FIN
 python3 "$T/app.py" "$APP" "$T/app.log" &
 APP_PID=$!
@@ -240,6 +245,35 @@ for hote in api.carlys.example api-staging.carlys.example; do
   verifier "$hote : 3 Mio ailleurs dans l'API restent coupés à 1 Mio" 413 \
     "$(envoi "$hote" POST photo-3m.jpg /api/v1/nutrition/meals)"
 done
+
+echo
+echo "authentification sur son propre budget de connexions"
+# 40 connexions lentes à la fois (Argon2 sous rafale) : l'amont
+# d'authentification en prend 32 par exemplaire et refuse le reste ; les
+# autres routes, sur l'amont principal, ne s'en aperçoivent pas.
+# Les curl en arrière-plan sont gardés dans $envois : un `wait` nu
+# attendrait aussi l'application factice, qui ne finit jamais.
+rafale() { # rafale <hôte> <chemin> <nombre> <fichier des statuts>
+  local i
+  : > "$4"
+  envois=()
+  for ((i = 0; i < $3; i++)); do
+    curl -s -o /dev/null -w '%{http_code}\n' -H "Host: $1" "http://127.0.0.1:$PORT$2" >> "$4" &
+    envois+=($!)
+  done
+}
+for chemin in /api/v1/auth/lent /api/v1/admin/auth/lent; do
+  rafale api.carlys.example "$chemin" 40 "$T/rafale-auth"
+  sleep 0.2
+  pendant="$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: api.carlys.example' "http://127.0.0.1:$PORT/api/v1/petit")"
+  wait "${envois[@]}"
+  verifier "$chemin : 32 servies, le reste refusé (503)" "32 8" \
+    "$(grep -c '^200$' "$T/rafale-auth" || true) $(grep -c '^503$' "$T/rafale-auth" || true)"
+  verifier "$chemin : pendant la rafale, les autres routes répondent" 200 "$pendant"
+done
+rafale api.carlys.example /api/v1/lent 40 "$T/rafale-api"
+wait "${envois[@]}"
+verifier "40 requêtes lentes ailleurs : toutes servies (128 places)" 40 "$(grep -c '^200$' "$T/rafale-api" || true)"
 
 echo
 echo "API trop lente : un 504 à part, sans invitation à réessayer"
