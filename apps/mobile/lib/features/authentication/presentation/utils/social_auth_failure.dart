@@ -248,7 +248,7 @@ SocialAuthFailure _http(
     // que l'API DÉCIDE : sans enveloppe (page d'un intermédiaire), ou sous
     // `SERVICE_BUSY` (Nginx ou l'API saturés, qui demandent de réessayer),
     // il n'annonce rien de tel et tombe dans le cas général.
-    503 when error.fromApi && !error.isBusy => SocialAuthFailure(
+    503 when error.fromApi && !error.serviceBusy => SocialAuthFailure(
       code: code,
       requestId: requestId,
       message:

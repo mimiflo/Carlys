@@ -5,7 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/workout_session/data/repositories/workout_close_conflict_resolver.dart';
-import '../api/busy_retry_interceptor.dart' show estOccupe;
+import '../api/service_busy.dart';
 import '../database/app_database.dart';
 import '../logging/app_logger.dart';
 import 'sync_api.dart';
@@ -217,9 +217,8 @@ class SyncEngine {
         await _states.rejected(operation, 'HTTP $statusCode');
         return _Outcome.proceed;
       }
-      if (statusCode != null &&
-          statusCode >= 500 &&
-          !estOccupe(exception.response)) {
+      final busy = isServiceBusy(exception.response);
+      if (statusCode != null && statusCode >= 500 && !busy) {
         final exhausted = await _states.serverError(
           operation,
           statusCode,
@@ -227,9 +226,9 @@ class SyncEngine {
         );
         return exhausted ? _Outcome.hold : _Outcome.stop;
       }
-      // Réseau, 401 (session à renouveler), 429 (débit) ou serveur SATURÉ
-      // (503 `SERVICE_BUSY`, passager : jamais compté comme panne) : plus tard.
-      await _states.retryLater(operation);
+      // Réseau, 401 (session), 429 (débit) ou serveur SATURÉ (passager :
+      // ni panne comptée, ni compte de pannes remis à zéro) : plus tard.
+      await _states.retryLater(operation, resetServerErrors: !busy);
       return _Outcome.stop;
     } catch (exception) {
       // Attrape TOUT, pas seulement `Exception` : un type d'opération

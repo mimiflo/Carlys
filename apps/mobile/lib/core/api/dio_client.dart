@@ -24,8 +24,9 @@ class AuthInterceptor extends Interceptor {
   static const _retriedKey = 'carlys_retried';
 
   /// Posé sur une requête dont le renouvellement d'avance vient d'ÉCHOUER :
-  /// son 401 n'en relance pas un second.
-  static const _preemptFailedKey = 'carlys_preempt_failed';
+  /// son 401 n'en relance pas un second. Un rejeu plus tard
+  /// (`BusyRetryInterceptor`) l'efface : il a droit à son propre essai.
+  static const preemptFailedKey = 'carlys_preempt_failed';
 
   final TokenStorage _storage;
   final TokenRefresher _refresher;
@@ -51,7 +52,7 @@ class AuthInterceptor extends Interceptor {
         if (await _renew()) {
           accessToken = await _storage.readAccessToken();
         } else {
-          options.extra[_preemptFailedKey] = true;
+          options.extra[preemptFailedKey] = true;
         }
       }
     }
@@ -110,17 +111,11 @@ class AuthInterceptor extends Interceptor {
       handler.next(err);
       return;
     }
-    final sent = (options.headers['Authorization'] as String?)?.replaceFirst(
-      'Bearer ',
-      '',
-    );
+    final sent = bearerOf(options.headers);
     final current = await _storage.readAccessToken();
-    // Une requête d'un AUTRE compte (déconnexion puis connexion pendant son
-    // envoi) n'est jamais rejouée sous le jeton du suivant : son corps
-    // atterrirait chez lui.
-    if (sent != null &&
-        current != null &&
-        jwtSubjectOf(sent) != jwtSubjectOf(current)) {
+    // Une requête d'un AUTRE compte n'est jamais rejouée sous le jeton du
+    // suivant (`belongToDifferentAccounts`).
+    if (belongToDifferentAccounts(sent, current)) {
       handler.next(err);
       return;
     }
@@ -130,7 +125,7 @@ class AuthInterceptor extends Interceptor {
     // d'avance de CETTE requête vient d'échouer, on n'en relance pas un
     // second : deux appels par requête quand le serveur peine.
     final replaced = current != null && sent != current;
-    final retryRefresh = options.extra[_preemptFailedKey] != true;
+    final retryRefresh = options.extra[preemptFailedKey] != true;
     if (!replaced && !(retryRefresh && await _renew())) {
       handler.next(err);
       return;
@@ -204,7 +199,9 @@ final dioProvider = Provider<Dio>((ref) {
     ),
   );
   // Après l'authentification : un rejeu repasse par elle (jeton à jour).
-  dio.interceptors.add(BusyRetryInterceptor(dio: dio));
+  dio.interceptors.add(
+    BusyRetryInterceptor(dio: dio, storage: ref.watch(tokenStorageProvider)),
+  );
   if (kDebugMode) {
     // Jamais d'en-têtes dans les logs : le header Authorization y passerait.
     dio.interceptors.add(

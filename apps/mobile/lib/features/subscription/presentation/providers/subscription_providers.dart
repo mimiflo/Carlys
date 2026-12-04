@@ -163,7 +163,9 @@ class SubscriptionActions {
       // n'attrapait RIEN — le dépôt ne lève que des `AppException` — donc ce
       // cas-là tombait dans l'échec générique, comme tous les autres. Un 503
       // `SERVICE_BUSY` (serveur saturé) n'en est pas un : réessayer suffira.
-      return exception.statusCode == 503 && !exception.isBusy
+      return exception.statusCode == 503 &&
+              exception.fromApi &&
+              !exception.serviceBusy
           ? const CheckoutUnavailable()
           : const CheckoutFailed();
     } on Object {

@@ -13,6 +13,7 @@ sealed class AppException implements Exception {
     this.transport,
     this.transportDetail,
     this.fromApi = false,
+    this.serviceBusy = false,
   });
 
   /// Message technique, destiné aux logs — la présentation choisit le texte
@@ -52,13 +53,14 @@ sealed class AppException implements Exception {
   /// Vrai, en revanche, ne veut pas toujours dire que l'API a DÉCIDÉ : Nginx
   /// met ses propres refus à l'enveloppe (snippets/carlys-api-surcharge.conf)
   /// — 503 `SERVICE_BUSY` quand l'API est saturée ou arrêtée, 504
-  /// `GATEWAY_TIMEOUT` quand elle répond trop tard. Un 503 [isBusy] ne veut
-  /// donc pas dire « pas encore activé » : il demande de réessayer.
+  /// `GATEWAY_TIMEOUT` quand elle répond trop tard. Un 503 [serviceBusy] ne
+  /// veut donc pas dire « pas encore activé » : il demande de réessayer.
   final bool fromApi;
 
-  /// Serveur debout mais saturé (`SERVICE_BUSY`, de l'API ou de Nginx) : un
-  /// refus PASSAGER, jamais une décision sur la demande elle-même.
-  bool get isBusy => statusCode == 503 && code == 'SERVICE_BUSY';
+  /// Serveur debout mais saturé : un refus PASSAGER, jamais une décision sur
+  /// la demande elle-même. Posé par `mapDioException` avec le seul prédicat
+  /// « occupé » de l'appli (`isServiceBusy`, lib/core/api/service_busy.dart).
+  final bool serviceBusy;
 
   /// Code de l'enveloppe d'erreur de l'API (`SERVICE_BUSY`,
   /// `IDENTIFIER_CONFLICT`…), quand la réponse en portait une : il distingue
@@ -111,6 +113,7 @@ final class ServerException extends AppException {
     super.statusCode,
     super.requestId,
     super.fromApi,
+    super.serviceBusy,
     super.cause,
     super.stackTrace,
   });

@@ -59,13 +59,21 @@ class SyncOperationStates {
   /// l'opération, et une opération de longue vie croisant un 5xx isolé
   /// toutes les quelques semaines finissait mise de côté sans qu'aucune
   /// panne durable ne l'ait jamais justifié.
-  Future<void> retryLater(SyncOperation operation) async {
+  ///
+  /// Sauf [resetServerErrors] faux : un serveur SATURÉ (503 `SERVICE_BUSY`)
+  /// n'est ni une panne ni une réussite, il ne change pas le compte.
+  Future<void> retryLater(
+    SyncOperation operation, {
+    bool resetServerErrors = true,
+  }) async {
     await _write(
       operation,
       SyncOperationsCompanion(
         attemptCount: Value(operation.attemptCount + 1),
         lastAttemptAt: Value(_now()),
-        serverErrorCount: const Value(0),
+        serverErrorCount: resetServerErrors
+            ? const Value(0)
+            : const Value.absent(),
       ),
     );
   }

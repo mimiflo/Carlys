@@ -97,6 +97,27 @@ void main() {
   });
 
   group('serveur saturé (503 SERVICE_BUSY)', () {
+    test(
+      'le compte d’erreurs serveur n’est ni augmenté ni remis à zéro',
+      () async {
+        // Deux vraies pannes d'affilée, puis un refus « occupé » : il ne doit
+        // pas effacer les deux pannes (sinon une panne durable entrecoupée de
+        // saturations ne serait jamais mise de côté).
+        final id = await enqueue();
+        api.statusByEntityId[id] = 503;
+        for (var i = 0; i < 2; i++) {
+          clock = clock.add(const Duration(minutes: 6));
+          await engine.syncNow();
+        }
+        api.statusByEntityId.remove(id);
+        api.busyIds.add(id);
+        clock = clock.add(const Duration(minutes: 6));
+        await engine.syncNow();
+
+        expect((await allOperations()).single.serverErrorCount, 2);
+      },
+    );
+
     test('jamais mise de côté : un refus passager attend son tour, sans '
         'compter comme une panne', () async {
       final id = await enqueue();

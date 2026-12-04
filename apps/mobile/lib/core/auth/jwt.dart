@@ -11,6 +11,21 @@ String? jwtSubjectOf(String token) {
   return subject is String && subject.isNotEmpty ? subject : null;
 }
 
+/// Vrai si [sent] (le jeton qu'une requête a emporté) et [current] (celui du
+/// trousseau) appartiennent à deux comptes DIFFÉRENTS : déconnexion puis
+/// connexion pendant l'envoi. Une telle requête ne se rejoue jamais sous le
+/// jeton du suivant — son corps atterrirait chez lui. Partagé par
+/// `AuthInterceptor` (rejeu après un 401) et `BusyRetryInterceptor` (rejeu
+/// après un 503 passager).
+bool belongToDifferentAccounts(String? sent, String? current) =>
+    sent != null &&
+    current != null &&
+    jwtSubjectOf(sent) != jwtSubjectOf(current);
+
+/// Le jeton qu'une requête emporte dans son en-tête `Authorization`.
+String? bearerOf(Map<String, dynamic> headers) =>
+    (headers['Authorization'] as String?)?.replaceFirst('Bearer ', '');
+
 /// L'échéance (`exp`) d'un JWT, ou `null` s'il n'en porte pas. Même réserve
 /// que [jwtSubjectOf] : une lecture pour anticiper, jamais une vérification.
 DateTime? jwtExpiryOf(String token) => _instant(_claimsOf(token)?['exp']);

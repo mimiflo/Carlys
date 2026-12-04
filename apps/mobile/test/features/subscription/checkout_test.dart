@@ -141,6 +141,9 @@ void main() {
         checkoutError: const ServerException(
           'Le paiement n’est pas configuré.',
           statusCode: 503,
+          // L'API décide, à son enveloppe (c'est ce que pose le
+          // convertisseur d'erreurs pour sa réponse).
+          fromApi: true,
         ),
       );
       final opened = <Uri>[];
@@ -168,6 +171,7 @@ void main() {
           statusCode: 503,
           code: 'SERVICE_BUSY',
           fromApi: true,
+          serviceBusy: true,
         ),
       ),
     );

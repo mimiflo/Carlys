@@ -4,6 +4,7 @@ import 'dart:io'
 import 'package:dio/dio.dart';
 
 import '../errors/app_exception.dart';
+import 'service_busy.dart';
 
 /// En-tête qui porte l'identifiant de requête du serveur — le
 /// `REQUEST_ID_HEADER` de `packages/shared-config`, que l'API pose sur CHAQUE
@@ -206,6 +207,7 @@ AppException _mapResponse(DioException exception) {
     statusCode: statusCode,
     requestId: requestId,
     fromApi: fromApi,
+    serviceBusy: isServiceBusy(response),
     cause: exception,
   );
 }
