@@ -34,8 +34,10 @@ const readBody = async (req) => {
   return body;
 };
 
-// Le dernier chiffre décide, stable d'un appel à l'autre : le cache de l'API
-// voit les mêmes réponses pour les mêmes codes.
+// L'AVANT-dernier chiffre décide (le dernier est la clé de contrôle EAN,
+// calculée sur les autres : il ne se répartit pas au hasard), stable d'un
+// appel à l'autre — le cache de l'API voit les mêmes réponses pour les mêmes
+// codes.
 const known = (code) => Number(code.at(-2)) % 5 !== 0;
 
 createServer(async (req, res) => {
@@ -87,7 +89,13 @@ createServer(async (req, res) => {
     return json(res, 200, { object: 'list', data: [{ id: 'banc', object: 'model' }] });
   }
   if (req.method !== 'POST' || !req.url?.endsWith('/chat/completions')) return json(res, 404, {});
-  const body = JSON.parse(await readBody(req));
+  let body;
+  try {
+    body = JSON.parse(await readBody(req));
+  } catch {
+    // Un corps illisible ne fait pas tomber le faux worker (et le banc avec).
+    return json(res, 400, { error: { message: 'corps JSON illisible' } });
+  }
   const tokens = Math.round(between(120, 220));
   if (body.response_format?.type === 'json_schema') {
     await wait(VISION_MS);

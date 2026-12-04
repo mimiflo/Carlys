@@ -27,7 +27,11 @@ const fetchReel = globalThis.fetch;
 globalThis.fetch = function (input, init) {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   if (url.includes('openfoodfacts.org')) {
-    if (!url.startsWith(OFF)) throw new Error(`banc : Open Food Facts réel refusé (${url})`);
+    // Une promesse REJETÉE, comme un vrai `fetch` en échec : une exception
+    // synchrone échapperait aux `.catch()` de l'appelant.
+    if (!url.startsWith(OFF)) {
+      return Promise.reject(new Error(`banc : Open Food Facts réel refusé (${url})`));
+    }
     return fetchReel.call(this, FAUX_OFF + url.slice(OFF.length), init);
   }
   return fetchReel.call(this, input, init);
