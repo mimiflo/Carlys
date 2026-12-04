@@ -100,7 +100,7 @@ server {
     }
 
     # Les routes qui calculent ARGON2 (28 ms de processeur chacune) sur leur
-    # propre amont (`carlys_api_staging_auth`, mêmes exemplaires, 32 places
+    # propre amont (`carlys_api_staging_auth`, mêmes exemplaires, 8 places
     # chacun) : une rafale de connexions ne remplit pas les places des autres
     # routes. Le rafraîchissement de session, lui, reste sur l'amont
     # principal : il ouvre l'application, et le priver de places la fermait

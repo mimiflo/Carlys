@@ -82,7 +82,7 @@ upstream carlys_api_production {
 #
 # Les routes qui calculent Argon2 — connexion, inscription, changement et
 # réinitialisation du mot de passe, connexion au back-office — passent par
-# CET amont (vhosts `api`) : les mêmes exemplaires, mais au plus 32 requêtes
+# CET amont (vhosts `api`) : les mêmes exemplaires, mais au plus 8 requêtes
 # en cours par exemplaire.
 # Une connexion coûte 28 ms de processeur (Argon2) — dix ouvertures
 # d'accueil — et une rafale (nouvelle version qui déconnecte, notification
@@ -91,6 +91,16 @@ upstream carlys_api_production {
 # budget à part, la rafale est refusée au-delà de 32 (503 + Retry-After,
 # l'application réessaie), et le reste de l'application continue d'être
 # servi. Les limites de débit de l'API, elles, ne changent pas.
+#
+# POURQUOI 8 : Argon2 calcule sur les 8 fils de libuv (UV_THREADPOOL_SIZE,
+# commun.conf). Au-delà, une connexion de plus n'est pas calculée plus tôt :
+# elle attend dans Node, pendant que les 8 fils prennent le cœur au fil qui
+# sert toutes les autres requêtes. Mesuré au banc, un exemplaire, 600
+# connexions en 10 s : à 32 places, connexion p95 2,9 s et accueil 5,6 s ; à
+# 8, connexion 0,58 s et accueil 0,34 s, moins de refus (18 % contre 32 %)
+# et plus de requêtes servies. Pendant la tenue de l'accueil, la même
+# rafale : à 8, l'accueil reste à p95 221 ms sans un refus ; à 32, 678 ms
+# et 10 % de refus ; sans budget à part, 662 ms et 24 %.
 #
 # PAS tout /api/v1/auth/ : le rafraîchissement de session y passait d'abord.
 # Il ne coûte rien (une empreinte SHA-256), mais il OUVRE l'application ; à
@@ -104,7 +114,7 @@ upstream carlys_api_production_auth {
     zone carlys_api_production_auth 64k;
     least_conn;
 
-    server 127.0.0.1:3000 max_fails=3 fail_timeout=10s max_conns=32;
+    server 127.0.0.1:3000 max_fails=3 fail_timeout=10s max_conns=8;
 
     keepalive 64;
     keepalive_requests 1000;
