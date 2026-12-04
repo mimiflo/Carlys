@@ -105,10 +105,20 @@ verifier "production : la base est protégée du tueur de processus" -500 \
 verifier "recette : la base n'est pas privilégiée" 0 \
   "$(champ "$recette" '.services.postgres.oom_score_adj // 0')"
 
-tas="$(champ "$recette" '.services.api.environment.NODE_OPTIONS' | sed -n 's/.*--max-old-space-size=\([0-9]*\).*/\1/p')"
-plafond_api="$(champ "$recette" '.services.api.mem_limit')"
-verifier "recette : le tas de V8 tient sous le plafond de l'API" oui \
-  "$([ -n "$tas" ] && [ "$((tas * 1024 * 1024))" -lt "$plafond_api" ] && echo oui || echo non)"
+# Le tas de V8 au plus : la vieille génération, plus la jeune — trois
+# demi-espaces (16 Mio chacun par défaut, `--max-semi-space-size`). Il doit
+# laisser au moins 64 Mio sous le plafond du conteneur au reste du processus
+# (code, tampons réseau, Argon2 : 19 Mio par calcul) : sinon le noyau tue
+# l'exemplaire avant que V8 ne s'arrête proprement.
+for env_name in staging production; do
+  json="$recette"; [ "$env_name" = production ] && json="$production"
+  options="$(champ "$json" '.services.api.environment.NODE_OPTIONS')"
+  vieille="$(sed -n 's/.*--max-old-space-size=\([0-9]*\).*/\1/p' <<< "$options")"
+  demi="$(sed -n 's/.*--max-semi-space-size=\([0-9]*\).*/\1/p' <<< "$options")"
+  plafond_api="$(champ "$json" '.services.api.mem_limit')"
+  verifier "$env_name : le tas de V8 laisse 64 Mio sous le plafond de l'API" oui \
+    "$([ -n "$vieille" ] && [ "$(((vieille + 3 * ${demi:-16} + 64) * 1024 * 1024))" -le "$plafond_api" ] && echo oui || echo non)"
+done
 
 commande_redis="$(champ "$recette" '(.services.redis.command // []) | join(" ")')"
 maxmem="$(sed -n 's/.*--maxmemory \([0-9]*[kmgKMG][bB]*\).*/\1/p' <<< "$commande_redis")"
