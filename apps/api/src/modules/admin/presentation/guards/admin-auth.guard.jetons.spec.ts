@@ -4,6 +4,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { AdminUserStatus } from '@prisma/client';
 import { type AppConfigService } from '../../../../config/app-config.service';
 import { ADMIN_JWT_AUDIENCE } from '../../application/admin-auth.service';
+import { ADMIN_MFA_AUDIENCE } from '../../application/admin-totp.service';
 import { type AdminRepository } from '../../infrastructure/admin.repository';
 import { AdminAuthGuard } from './admin-auth.guard';
 
@@ -84,5 +85,29 @@ describe('AdminAuthGuard — vrais jetons, clé construite une fois', () => {
       },
     );
     await expect(garde().canActivate(avec(jeton))).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('refuse un jeton de l’application mobile (audience carlys-mobile)', async () => {
+    const mobile = await jwt.signAsync(
+      { sub: 'admin-1', sid: 'session-1' },
+      { secret: SECRET, expiresIn: 60, issuer: 'carlys-api', audience: 'carlys-mobile' },
+    );
+    await expect(garde().canActivate(avec(mobile))).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('refuse le jeton de défi de la double authentification', async () => {
+    // Émis après le seul mot de passe, AVANT le code TOTP : il ne doit
+    // jamais ouvrir une session d'administration.
+    const defi = await jwt.signAsync(
+      { mfa: 'pending', ep: 3 },
+      {
+        subject: 'admin-1',
+        secret: SECRET,
+        expiresIn: 60,
+        issuer: 'carlys-api',
+        audience: ADMIN_MFA_AUDIENCE,
+      },
+    );
+    await expect(garde().canActivate(avec(defi))).rejects.toThrow(UnauthorizedException);
   });
 });

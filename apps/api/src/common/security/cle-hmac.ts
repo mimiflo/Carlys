@@ -16,8 +16,8 @@ import { createSecretKey, type KeyObject } from 'node:crypto';
  *
  * Le type : `@nestjs/jwt` déclare `secret?: string | Buffer`, plus étroit que
  * jsonwebtoken, qui accepte un `KeyObject` (verify.js : `instanceof
- * KeyObject`). Les appelants convertissent donc, à cette seule place, par
- * `as unknown as Buffer`.
+ * KeyObject`). La conversion `as unknown as Buffer` vit dans
+ * [secretDeVerification], et nulle part ailleurs.
  */
 let derniere: { secret: string; cle: KeyObject } | undefined;
 
@@ -26,4 +26,12 @@ export function cleHmac(secret: string): KeyObject {
     derniere = { secret, cle: createSecretKey(Buffer.from(secret)) };
   }
   return derniere.cle;
+}
+
+/**
+ * La clé, sous le type que `@nestjs/jwt` déclare pour `secret` (voir plus
+ * haut) : la seule conversion du dépôt.
+ */
+export function secretDeVerification(secret: string): Buffer {
+  return cleHmac(secret) as unknown as Buffer;
 }

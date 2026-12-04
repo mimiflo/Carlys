@@ -7,7 +7,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { AppConfigService } from '../../config/app-config.service';
-import { cleHmac } from '../security/cle-hmac';
+import { secretDeVerification } from '../security/cle-hmac';
 import { PrismaService } from '../../database/prisma/prisma.service';
 import { SessionCache } from '../../infrastructure/cache/session-cache';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
@@ -54,8 +54,8 @@ export class JwtAuthGuard implements CanActivate {
     let payload: AccessTokenPayload;
     try {
       payload = await this.jwt.verifyAsync<AccessTokenPayload>(token, {
-        // La clé déjà construite (voir cle-hmac.ts, qui justifie la conversion).
-        secret: cleHmac(this.config.jwtAccessSecret) as unknown as Buffer,
+        // La clé déjà construite (voir cle-hmac.ts).
+        secret: secretDeVerification(this.config.jwtAccessSecret),
         algorithms: ['HS256'],
         issuer: this.config.jwtIssuer,
         audience: this.config.jwtAudience,

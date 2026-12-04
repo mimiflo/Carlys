@@ -5,7 +5,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { type AppConfigService } from '../../config/app-config.service';
 import { type PrismaService } from '../../database/prisma/prisma.service';
 import { type SessionCache } from '../../infrastructure/cache/session-cache';
-import { cleHmac } from '../security/cle-hmac';
+import { cleHmac, secretDeVerification } from '../security/cle-hmac';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
 /**
@@ -79,8 +79,7 @@ describe('JwtAuthGuard — vrais jetons, clé construite une fois', () => {
     const jeton = await signer(SECRET, 60);
     await expect(
       jwt.verifyAsync(jeton, {
-        // Même conversion que dans le garde (voir cle-hmac.ts).
-        secret: cleHmac('un-autre-secret-de-test-de-32-caracteres') as unknown as Buffer,
+        secret: secretDeVerification('un-autre-secret-de-test-de-32-caracteres'),
         algorithms: ['HS256'],
       }),
     ).rejects.toThrow();
