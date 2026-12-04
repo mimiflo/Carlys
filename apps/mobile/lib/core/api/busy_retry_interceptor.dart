@@ -8,7 +8,8 @@ import '../synchronization/sync_api.dart' show idempotencyKeyHeader;
 import 'dio_client.dart' show AuthInterceptor;
 import 'service_busy.dart';
 
-/// Rejoue une LECTURE refusée par un serveur saturé ([isServiceBusy]),
+/// Rejoue une requête SANS EFFET DOUBLE (lecture idempotente, ou envoi de la
+/// file de synchronisation) refusée par un serveur saturé ([isServiceBusy]),
 /// après le délai qu'il demande (`Retry-After`, 2 s à défaut) et un aléa
 /// d'au plus une seconde : tous les téléphones refusés ensemble ne
 /// reviennent pas ensemble, ce qui referait la même vague.

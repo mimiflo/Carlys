@@ -130,8 +130,8 @@ Le champ `code` est un enum fermé (`apiErrorCodeSchema` dans
 | `RATE_LIMITED` | 429 | Limite de débit dépassée (100 req / 60 s par défaut). |
 | `INTERNAL_ERROR` | 500 | Erreur interne. Message générique : aucun détail technique ne fuite au client ; tout est dans les logs, corrélé par `requestId`. |
 | `SERVICE_UNAVAILABLE` | 503 | Dépendance critique indisponible. |
-| `SERVICE_BUSY` | 503 | Service debout mais saturé (file du coach pleine ou attente trop longue ; ou, posé par Nginx, aucun exemplaire de l'API joignable, avec `Retry-After`) : le client propose de réessayer dans un instant. Message écrit pour la personne. |
-| `GATEWAY_TIMEOUT` | 504 | Posé par Nginx (`snippets/carlys-api-surcharge.conf`) : l'API a reçu la requête sans répondre à temps. Elle a pu aboutir : vérifier avant de recommencer, jamais de nouvel essai automatique. |
+| `SERVICE_BUSY` | 503 | Service debout mais saturé : posé par l'API (file du coach pleine, attente trop longue) ou par Nginx (aucun exemplaire libre ou joignable, avec `Retry-After`). Rien n'a été exécuté : le client rejoue d'office une lecture ou un envoi de la file de synchronisation, et propose de réessayer pour le reste. Message écrit pour la personne. |
+| `GATEWAY_TIMEOUT` | 504 | Posé par Nginx (`snippets/carlys-api-surcharge.conf`) : l'API a reçu la requête sans répondre à temps, ou s'est coupée en la traitant. Elle a pu aboutir : vérifier avant de recommencer — pas de nouvel essai automatique, sauf pour un envoi idempotent de la file de synchronisation (identifiant né sur l'appareil), qui se rejoue sans rien doubler. |
 
 ## Pagination par curseur
 

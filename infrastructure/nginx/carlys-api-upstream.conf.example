@@ -88,9 +88,9 @@ upstream carlys_api_production {
 # d'accueil — et une rafale (nouvelle version qui déconnecte, notification
 # à toute la base) remplissait les 128 places de l'amont principal : toutes
 # les routes recevaient alors des 503, pas seulement la connexion. Avec son
-# budget à part, la rafale est refusée au-delà de 32 (503 + Retry-After,
-# l'application réessaie), et le reste de l'application continue d'être
-# servi. Les limites de débit de l'API, elles, ne changent pas.
+# budget à part, la rafale est refusée au-delà de 8 (503 + Retry-After ;
+# l'application ne rejoue JAMAIS une connexion d'elle-même, la personne
+# réessaie), et le reste de l'application continue d'être servi. Les limites de débit de l'API, elles, ne changent pas.
 #
 # POURQUOI 8 : Argon2 calcule sur les 8 fils de libuv (UV_THREADPOOL_SIZE,
 # commun.conf). Au-delà, une connexion de plus n'est pas calculée plus tôt :

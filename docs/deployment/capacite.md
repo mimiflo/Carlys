@@ -50,7 +50,8 @@ Xeon à 2,1 GHz :
   montée ; **le coach de la recette sur processeur prend ~20 % de chaque
   cœur et triple le p95** — c'est la condition qui pèse ; une rafale de
   1 500 ouvertures en 10 s sur un exemplaire répond en 0,5 s au lieu de
-  25 s, en refusant 35 % des requêtes, que l'application réessaie ;
+  25 s, en refusant 35 % des requêtes — les lectures se rejouent d'elles-
+  mêmes après le `Retry-After`, le rafraîchissement à l'ouverture suivante ;
 - **seuils** : `CARLYS_SCALE_USERS_PER_REPLICA=1250` et
   `CARLYS_SCALE_RPS_PER_REPLICA=220` (70 % de ce qu'un exemplaire seul
   tient sur ce scénario). Moins de personnes que les 1 600 de la première
@@ -404,7 +405,8 @@ peut pas servir (`snippets/carlys-api-surcharge.conf`) :
 
 128 garde le p95 sous 500 ms en refusant le moins. Sous la saturation, la
 borne ne coûte presque rien : 0,1 à 0,2 % de 503 aux paliers sains (des
-pointes passagères, que l'application réessaie).
+pointes passagères : l'application rejoue d'elle-même les lectures et la
+file de synchronisation, jamais une connexion).
 
 **Deuxième passe (relecture et audit, 3 et 4 décembre).** Quatre défauts de
 la borne, corrigés et remesurés au même endroit (deux exemplaires, 2 400 VU,
@@ -512,14 +514,17 @@ rafraîchissement garde la session et l'ouverture suivante réessaie (§2).
 | 600 connexions Argon2 en 10 s | avant | — | 16,2 s | 27,2 s | 1 % | ~15 600 |
 | | après | — | **0,93 s** | **5,6 s** | 21 % (503) | ~15 200 |
 
+(« refus » : la part des requêtes de toute la mesure refusées ou coupées,
+la même définition dans les deux tableaux de rafales.)
+
 Depuis la deuxième passe (1 exemplaire ; « 3 déc. » = `zone`, un worker
 par cœur, Argon2 sur son amont) :
 
 | 600 connexions Argon2 en 10 s | p95 connexion | p95 accueil | refus | servies |
 | --- | --- | --- | --- | --- |
-| 1er déc. (une borne pour tout) | 5,6 s | 0,93 s | 51 % | ~15 200 |
-| 3 déc., Argon2 sur 32 places | 2,9 s | 5,6 s | 32 % | ~14 500 |
-| **3 déc., Argon2 sur 8 places** (gardé) | **0,58 s** | **0,34 s** | 18 % | ~16 100 |
+| 1er déc. (une borne pour tout) | 5,6 s | 0,93 s | 21 % | ~15 200 |
+| 3 déc., Argon2 sur 32 places | 2,9 s | 5,6 s | 22 % | ~14 500 |
+| **3 déc., Argon2 sur 8 places** (gardé) | **0,58 s** | **0,34 s** | 7 % | ~16 100 |
 
 À 32 places, les connexions passaient… pour attendre dans Node : Argon2
 calcule sur les 8 fils de libuv (`UV_THREADPOOL_SIZE`), qui prenaient alors
@@ -536,16 +541,18 @@ rafale et les 20 s qui suivent) :
 | **sur 8 places à part** | **221 ms** | **0** | **0,46 s** | 192 / 409 | 7 % |
 
 Une rafale de connexions ne prend plus l'application aux autres : elle se
-refuse à elle-même ce qu'elle ne peut pas calculer, et l'application
-réessaie.
+refuse à elle-même ce qu'elle ne peut pas calculer. L'application ne rejoue
+jamais une connexion : la personne refusée réessaie, l'écran le lui dit.
 
 Le processeur est le même : la rafale sert autant de requêtes dans les deux
 cas. La différence est ce qu'une personne voit : **avant, un écran qui
 tourne 25 à 30 s** (souvent au-delà du délai du téléphone) ; **après, une
-réponse en moins d'une seconde, ou un refus immédiat** que l'application
-réessaie deux secondes plus tard. Une rafale de connexions reste chère
-(28 ms chacune) : 600 en 10 s sont 1,7 s de processeur par seconde sur un
-exemplaire — d'où des connexions à 5,6 s au p95, même bornées.
+réponse en moins d'une seconde, ou un refus immédiat** — que l'application
+rejoue deux secondes plus tard pour une lecture, et que la personne
+réessaie pour une connexion. Une rafale de connexions reste chère (28 ms
+chacune) : 600 en 10 s sont 1,7 s de processeur par seconde sur un
+exemplaire — d'où des connexions à 5,6 s au p95 sous une borne commune, et
+0,58 s depuis leur budget de 8 places.
 
 ## 7. Les seuils
 

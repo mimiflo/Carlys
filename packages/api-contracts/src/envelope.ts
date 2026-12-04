@@ -26,12 +26,17 @@ export const apiErrorCodeSchema = z.enum([
   'RATE_LIMITED',
   'INTERNAL_ERROR',
   'SERVICE_UNAVAILABLE',
-  /** Service debout mais saturé (file du coach pleine) : réessayer bientôt. */
+  /**
+   * Service debout mais saturé — posé par l'API (file du coach pleine) ou
+   * par Nginx (aucun exemplaire libre ou joignable, avec Retry-After). Rien
+   * n'a été exécuté : réessayer bientôt.
+   */
   'SERVICE_BUSY',
   /**
    * Posé par Nginx (snippets/carlys-api-surcharge.conf) : l'API a reçu la
-   * requête mais n'a pas répondu à temps. Elle a pu aboutir — vérifier avant
-   * de recommencer, jamais de nouvel essai automatique.
+   * requête sans répondre à temps, ou s'est coupée en la traitant. Elle a pu
+   * aboutir — vérifier avant de recommencer, pas de nouvel essai automatique
+   * sauf pour un envoi idempotent de la file de synchronisation.
    */
   'GATEWAY_TIMEOUT',
 ]);
