@@ -33,9 +33,14 @@ Xeon à 2,1 GHz :
   connexion active en moyenne sur les dix du pool, aucune attente de
   verrou ;
 - **saturée, la pile ne s'effondre plus** : au lieu de 76 % de 502 à p95
-  8 s, Nginx refuse tout de suite ce qu'il ne peut pas servir (503 +
-  `Retry-After`, à l'enveloppe d'erreur de l'API) et sert trois fois plus
-  de requêtes (§5) ;
+  8 s, Nginx refuse tout de suite ce qu'il ne peut pas servir (503
+  `SERVICE_BUSY` + `Retry-After`, à l'enveloppe du contrat) et sert trois
+  fois plus de requêtes ; depuis que l'amont partage ses compteurs entre
+  workers (`zone`), il n'en refuse plus que 3 % à deux fois la capacité
+  (§5) ;
+- **les connexions (Argon2) ont leur propre budget** — 8 en cours par
+  exemplaire : une rafale de 600 connexions en 10 s se sert à p95 0,6 s au
+  lieu de 5,6, et l'accueil des autres reste à 221 ms sans un refus (§6) ;
 - **quatre optimisations gardées** (journal asynchrone, formateur de date
   en mémoire, jeune génération de V8 à 32 Mio, un index), **trois essais
   écartés** faute de gain mesuré (limiteur d'Argon2, délestage dans l'API,
@@ -71,6 +76,8 @@ Tout est dans `apps/api/tools/banc-charge/`, versionné :
 | `preparer.mjs` | les buckets de MinIO et trois comptes d'administration connectés (mot de passe puis TOTP), comme le serveur les obtient |
 | `local.sh` | la pile locale : N exemplaires de l'API buildée derrière un Nginx monté comme en production, MinIO, les faux services |
 | `banc.sh` | les paliers : k6, échantillonnage processeur/mémoire/connexions toutes les 5 s, tableau, arrêt au premier palier qui casse |
+| `commun.sh`, `garde.sql`, `nettoyer.sql` | les garde-fous (adresses locales, dossier privé, secrets lus sans être sourcés ; bases du banc seulement) et le ménage de fin de campagne |
+| `tests/` | `gardes_test.sh` et `faux.test.mjs`, rejoués par `check_infra.sh` |
 
 Aucune ligne de l'application ne change pour le banc : les faux serveurs et
 l'aiguillage vivent dans `tools/banc-charge`, l'API garde ses adresses de
@@ -162,7 +169,10 @@ createdb -E UTF8 -T template0 carlys_charge
 DATABASE_URL=postgresql://…/carlys_charge pnpm --filter @carlys/api exec prisma migrate deploy
 pnpm --filter @carlys/api build
 (cd apps/api && DATABASE_URL=… REDIS_URL=… JWT_ACCESS_SECRET=… node dist/cli/catalog-seed --sans-photos)
-hash="$(cd apps/api && node -e "require('argon2').hash('banc-charge-mot-de-passe',{type:2,memoryCost:19456,timeCost:2,parallelism:1}).then(console.log)")"
+#    Le mot de passe des comptes du banc : tiré pour CETTE campagne, jamais
+#    écrit nulle part ; banc.sh le reçoit par l'environnement.
+export MOT_DE_PASSE="$(openssl rand -hex 16)"
+hash="$(cd apps/api && node -e "require('argon2').hash(process.env.MOT_DE_PASSE,{type:2,memoryCost:19456,timeCost:2,parallelism:1}).then(console.log)")"
 psql -v comptes=10000 -v hash="$hash" -f apps/api/tools/banc-charge/semer.sql carlys_charge
 #    Réglages du planificateur de la production (compose.yml), et le journal
 #    des requêtes lentes :
@@ -176,8 +186,38 @@ apps/api/tools/banc-charge/local.sh demarrer 1 "postgresql://…/carlys_charge?c
 PGDATABASE=carlys_charge REDIS_URL=redis://localhost:6379/7 \
   apps/api/tools/banc-charge/banc.sh --paliers 600,1000,1400,1800 --k6-coeurs 3
 apps/api/tools/banc-charge/local.sh arreter
-#    Variantes : --cache-froid, --fond, --rafale 10 [--rafale-login] (§6).
+#    Variantes : --cache-froid, --fond, --rafale 10 [--rafale-login],
+#    --rafale-connexions 600 (§6).
+
+# 5. Après la campagne : tout ce que le banc a mis dans la base.
+psql -f apps/api/tools/banc-charge/nettoyer.sql carlys_charge
 ```
+
+**Les garde-fous.** Le banc ne touche qu'à ce qui est à lui :
+
+- `semer.sql`, `sessions.sql`, `nettoyer.sql` (par `garde.sql`) et
+  `preparer.mjs` refusent une base dont le nom ne commence pas par
+  `carlys_charge`, ou qui porte un seul compte hors du banc
+  (`banc-<n>@carlys-bench.invalid`) ;
+- `local.sh` et `banc.sh` refusent une `DATABASE_URL`, une `REDIS_URL`, un
+  `PGHOST` ou une `--url` hors de cette machine ;
+- le mot de passe des comptes et les jetons de rafraîchissement semés
+  (`sessions.sql`) sont tirés à chaque campagne, par l'opérateur et par
+  `banc.sh` ; les secrets de la pile (webhooks, /metrics, JWT) à chaque
+  démarrage, dans `$BANC_DIR/secrets.env` (0600), relus clé par clé, jamais
+  sourcés ; les jetons d'administration en 0600 ;
+- `$BANC_DIR` (défaut `${TMPDIR:-/tmp}/carlys-banc-charge-<uid>`) doit être à
+  l'utilisateur et en 700 ;
+- `apps/api/tools` reste hors de l'image de l'API (`.dockerignore`).
+
+`tests/gardes_test.sh` les vérifie (rejoué par `check_infra.sh`), et
+`tests/faux.test.mjs` les faux services.
+
+**Mesurer la recette, ou le vrai serveur**, c'est monter ce banc SUR sa
+machine, avec une base dédiée `carlys_charge` semée comme ci-dessus —
+jamais pointer le banc sur la base ou l'API de la recette : il y
+supprimerait et recréerait des comptes, et la chargerait jusqu'à la
+rupture.
 
 `banc.sh` remet les sessions à neuf (`sessions.sql`) et attend 30 s sans
 tests, lint ni typage sur la machine avant chaque palier, et compte ceux qui
@@ -199,7 +239,7 @@ saturation.
 | Processeur | 4 cœurs Xeon 2,1 GHz (machine virtuelle), 15 Go | inconnu à ce jour |
 | Exemplaire de l'API | `node dist/main`, `NODE_ENV=production`, épinglé sur UN cœur (`taskset`) | conteneur sans borne de processeur |
 | Réglages | ceux de `commun.conf` et `production.conf`, lus par `local.sh` : `connection_limit=10`, `pool_timeout=20`, `UV_THREADPOOL_SIZE=8`, `--max-old-space-size=576 --max-semi-space-size=32`, Argon2 19 Mio / t=2, journaux `info` | les mêmes |
-| Devant l'API | Nginx 1.24, amont `least_conn` + `keepalive 256` + `max_conns=128`, snippets du dépôt (503 propre compris), `TRUST_PROXY_HOPS=2` | Nginx de l'hôte, derrière rtr1 |
+| Devant l'API | Nginx 1.24, un worker par cœur (épinglés sur le dernier), amont `zone` + `least_conn` + `keepalive 256` + `max_conns=128`, routes d'Argon2 sur leur amont à 8 places, snippets du dépôt (503 propre compris), `TRUST_PROXY_HOPS=2` | Nginx de l'hôte (`worker_processes auto`), derrière rtr1 |
 | Stockage objet | MinIO local (RELEASE.2025-09-07), sur le dernier cœur | MinIO du compose |
 | Open Food Facts, coach | IMITÉS (`faux/serveurs.mjs`) | services réels ; coach Ollama sur processeur en recette |
 | PostgreSQL | 16, `pg_stat_statements`, `random_page_cost=1.1` | 17, `max_connections=100` |
@@ -211,8 +251,8 @@ Ce que la mesure vaut, honnêtement :
 - **Un exemplaire = un cœur DE CETTE MACHINE.** Le processeur du serveur
   n'est pas connu ; un cœur récent plus rapide déplace tous les chiffres vers
   le haut, un cœur partagé ou plus lent vers le bas. C'est le débit par cœur
-  qu'il faut retenir, et le remesurer sur le serveur (même banc, pointé sur
-  la recette avec `--url`) le jour où il est connu.
+  qu'il faut retenir, et le remesurer sur le serveur (même banc, monté sur
+  sa machine avec une base dédiée, §2) le jour où il est connu.
 - **Le banc partage la machine.** k6, Nginx et MinIO tiennent sur le
   dernier cœur ; PostgreSQL et Redis flottent sur tous. À deux exemplaires,
   il reste un cœur de jeu ; à trois, plus aucun : le palier à trois
@@ -355,6 +395,43 @@ peut pas servir (`snippets/carlys-api-surcharge.conf`) :
 borne ne coûte presque rien : 0,1 à 0,2 % de 503 aux paliers sains (des
 pointes passagères, que l'application réessaie).
 
+**Deuxième passe (relecture et audit, 3 et 4 décembre).** Quatre défauts de
+la borne, corrigés et remesurés au même endroit (deux exemplaires, 2 400 VU,
+`--pause 0.5` : deux fois leur capacité) :
+
+- **`zone`** : sans mémoire partagée, chaque worker de Nginx tenait ses
+  propres compteurs — `max_conns=128` valait 128 PAR worker, 512 avec
+  `worker_processes auto` sur quatre cœurs. Le banc tourne désormais comme
+  le serveur (un worker par cœur) ;
+- **le 504 n'est plus un 503** : un délai dépassé dit que la requête a pu
+  aboutir ; il garde son statut, sans `Retry-After`, sous `GATEWAY_TIMEOUT` ;
+- **l'enveloppe suit le contrat** : `SERVICE_BUSY`, un `requestId` chaîne
+  (celui de Nginx, dans son journal d'accès et transmis à l'API), et les
+  en-têtes de l'API (HSTS, nosniff, CORS du back-office) ;
+- **les routes d'Argon2 sur leur propre amont**, 8 places par exemplaire
+  (§6).
+
+| Amont (deux exemplaires saturés) | req/s | p95 ms | p99 ms | refus | servies/s |
+| --- | --- | --- | --- | --- | --- |
+| borne, un worker (29 novembre) | 976 | 430 | 663 | 17,1 % | ~810 |
+| `zone`, un worker par cœur, tout `/auth/` sur 32 places | 993 | 864 | 1 363 | 37,8 % | ~620 |
+| `zone`, un worker par cœur, `/auth/` sur l'amont principal | 835 | 370 | 564 | 3,0 % | ~810 |
+| `zone`, Argon2 seul sur 32 places | 850 | 373 | 556 | 3,3 % | ~820 |
+| **`zone`, Argon2 seul sur 8 places** (gardé) | 849 | 352 | 531 | 1,6 % | **~836** |
+
+La deuxième ligne est la leçon : le rafraîchissement de session ne coûte
+rien, mais il OUVRE l'application ; privé de places à saturation, chaque
+ouverture refusée se réessayait et l'application se fermait à presque tous.
+Seules les routes qui calculent Argon2 (connexion, inscription, mot de
+passe, connexion au back-office) ont donc leur budget à part.
+
+**La clé des jetons d'accès, construite une fois.** Passé en chaîne, le
+secret faisait refaire à jsonwebtoken, à CHAQUE vérification, un essai de
+`createPublicKey` (qui lève sur un secret HMAC) puis `createSecretKey`.
+Profil d'un exemplaire à 1 000 VU : vérification 2,50 % → 0,81 % du
+processeur, `createPublicKey` 1,38 % → 0. La vérification elle-même
+(algorithme, signature, expiration, émetteur, audience) ne change pas.
+
 **Écartés, faute de gain mesuré** :
 
 - **Borner les calculs Argon2 simultanés** (deux au lieu des huit fils du
@@ -370,15 +447,15 @@ pointes passagères, que l'application réessaie).
 
 **Pistes laissées** (mesurées, pas corrigées) :
 
-- la vérification du jeton d'accès reconstruit sa clé à chaque requête
-  (1,9 % du processeur) ;
 - pino-http sérialise la requête entière dans chaque ligne de journal ;
 - le verrou consultatif de la ligue (`pg_advisory_xact_lock`) : 13 ms en
   moyenne sous charge, des pointes à 0,7 s — un convoi possible le lundi
   matin, quand toutes les ligues se recalculent ;
-- l'application mobile traite un 503 comme une erreur serveur et épuise ses
-  essais de synchronisation : avec `Retry-After`, elle pourrait attendre et
-  réessayer (`retryLater`) au lieu d'abandonner.
+- (corrigé depuis) l'application mobile traitait un 503 comme une panne et
+  épuisait ses essais de synchronisation : un 503 `SERVICE_BUSY` ou porteur
+  de `Retry-After` se rejoue maintenant après le délai demandé, plus un aléa
+  (requêtes idempotentes et file de synchronisation seulement), et ne met
+  jamais une opération de côté.
 
 ## 6. Conditions réelles
 
@@ -424,6 +501,33 @@ rafraîchissement garde la session et l'ouverture suivante réessaie (§2).
 | 600 connexions Argon2 en 10 s | avant | — | 16,2 s | 27,2 s | 1 % | ~15 600 |
 | | après | — | **0,93 s** | **5,6 s** | 21 % (503) | ~15 200 |
 
+Depuis la deuxième passe (1 exemplaire ; « 3 déc. » = `zone`, un worker
+par cœur, Argon2 sur son amont) :
+
+| 600 connexions Argon2 en 10 s | p95 connexion | p95 accueil | refus | servies |
+| --- | --- | --- | --- | --- |
+| 1er déc. (une borne pour tout) | 5,6 s | 0,93 s | 51 % | ~15 200 |
+| 3 déc., Argon2 sur 32 places | 2,9 s | 5,6 s | 32 % | ~14 500 |
+| **3 déc., Argon2 sur 8 places** (gardé) | **0,58 s** | **0,34 s** | 18 % | ~16 100 |
+
+À 32 places, les connexions passaient… pour attendre dans Node : Argon2
+calcule sur les 8 fils de libuv (`UV_THREADPOOL_SIZE`), qui prenaient alors
+le cœur au fil qui sert toutes les autres requêtes. 8 places, c'est 8 fils.
+
+**La même rafale pendant la tenue de l'accueil** (1 000 VU, la rafale au
+milieu de la tenue, `--rafale-connexions 600` ; ce qui part pendant la
+rafale et les 20 s qui suivent) :
+
+| Routes d'Argon2 | p95 accueil | accueil refusé | p95 connexion | connexions servies / refusées | échecs dans la fenêtre |
+| --- | --- | --- | --- | --- | --- |
+| sur l'amont principal | 662 ms | 23,5 % | 4,2 s | 276 / 326 | 24 % |
+| sur 32 places à part | 678 ms | 10 % | 2,1 s | 221 / 380 | 15 % |
+| **sur 8 places à part** | **221 ms** | **0** | **0,46 s** | 192 / 409 | 7 % |
+
+Une rafale de connexions ne prend plus l'application aux autres : elle se
+refuse à elle-même ce qu'elle ne peut pas calculer, et l'application
+réessaie.
+
 Le processeur est le même : la rafale sert autant de requêtes dans les deux
 cas. La différence est ce qu'une personne voit : **avant, un écran qui
 tourne 25 à 30 s** (souvent au-delà du délai du téléphone) ; **après, une
@@ -433,6 +537,10 @@ réessaie deux secondes plus tard. Une rafale de connexions reste chère
 exemplaire — d'où des connexions à 5,6 s au p95, même bornées.
 
 ## 7. Les seuils
+
+La deuxième passe (§5) n'y change rien : `zone` et l'amont d'Argon2 changent
+la façon dont la pile refuse au-delà de sa capacité, pas ce qu'un exemplaire
+sert par cœur (même processeur par requête).
 
 Dans `infrastructure/server/config/commun.conf`, la mesure et sa date en
 commentaire :
@@ -505,9 +613,10 @@ sa limite.
 **Une rafale** (nouvelle version qui déconnecte, notification à toute la
 base) : un exemplaire absorbe 1 500 ouvertures en 10 s en refusant
 proprement un tiers des requêtes, réessayées dans la seconde ; 600
-connexions Argon2 en 10 s se servent en ~6 s au p95.
+connexions Argon2 en 10 s se servent en 0,6 s au p95, sur leur budget à
+part, sans gêner le reste de l'application (§6).
 
 **Un cœur plus lent** que le Xeon 2,1 GHz du banc fait tout baisser au
 prorata ; un cœur récent, monter. À remesurer sur le serveur dès qu'il est
-connu : le même banc, pointé sur la recette avec `--url`, donne les chiffres
-réels.
+connu : le même banc, monté sur sa machine avec une base dédiée
+`carlys_charge` (§2), donne les chiffres réels.

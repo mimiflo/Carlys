@@ -194,6 +194,7 @@ cible = max( ⌈utilisateurs en ligne / CARLYS_SCALE_USERS_PER_REPLICA⌉,
              1 )
 
 si latence moyenne > CARLYS_SCALE_LATENCY_HIGH_MS  →  cible = max(cible, actuel + 1)
+si requêtes en cours > actuel × max_conns / 2      →  cible = max(cible, actuel + 1)
 
 cible bornée à [CARLYS_SCALE_MIN, plafond]
 ```
@@ -201,6 +202,13 @@ cible bornée à [CARLYS_SCALE_MIN, plafond]
 **Le maximum, jamais la somme.** Utilisateurs en ligne et débit mesurent la
 même charge de deux façons ; les additionner doublerait la pile pour un seul
 pic.
+
+**Les requêtes en cours** (`en_vol` de `/metrics`) : au-delà de la moitié de
+`max_conns` (128, `NGINX_API_MAX_CONNS` dans `_replicas.sh`) par exemplaire,
+la file de Nginx se remplit, et à `max_conns` il refuse en 503. Un cran de
+plus avant, quand la latence moyenne ne bouge encore presque pas — le banc de
+charge mesure ~35 requêtes en cours par exemplaire au bord de la saturation
+([capacite.md](capacite.md)).
 
 **La latence ajoute UN cran, elle ne fixe pas la cible.** Elle ne dit pas
 combien d'exemplaires il faut, elle dit que ceux qui tournent n'y arrivent pas.
@@ -442,7 +450,8 @@ Deux conséquences, la seconde pire que la première :
   `deploy.sh` meurt alors sans rien basculer et sans écrire `DEPLOYED`, donc le
   cycle complet tient dans une seule passe et recommence aussitôt ;
 - à chaque tour, la bascule recrée les conteneurs **avant** la vérification de
-  santé, et l'amont Nginx n'est réécrit qu'après : le service rend 502 pendant
+  santé, et l'amont Nginx n'est réécrit qu'après : l'API rend 503
+  (`SERVICE_BUSY`, le refus de Nginx quand il ne joint aucun exemplaire) pendant
   toute l'attente puis tout le retour arrière — plusieurs minutes par tour.
 
 Un sha qui a échoué est donc mis de côté, **définitivement pour ce sha**. Ce
