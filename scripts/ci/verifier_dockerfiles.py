@@ -139,9 +139,21 @@ def dockerfiles() -> list[Path]:
                   if not {"node_modules", ".git", "graphify-out"} & set(f.relative_to(RACINE).parts))
 
 
+# Ce qui ne doit jamais entrer dans le contexte d'une image : le banc de
+# charge (faux services, comptes de test, secrets de sa pile locale) n'a rien
+# à faire dans l'image de l'API — `COPY apps/api` l'y embarquait.
+HORS_DES_IMAGES = ["apps/api/tools"]
+
+
+def contexte_trop_large() -> list[str]:
+    lignes = [ligne.strip() for ligne in (RACINE / ".dockerignore").read_text().splitlines()]
+    return [f".dockerignore : {chemin} n'est pas exclu — il partirait dans l'image"
+            for chemin in HORS_DES_IMAGES if chemin not in lignes]
+
+
 def main() -> int:
     tous = paquets_du_workspace()
-    ecarts = []
+    ecarts = contexte_trop_large()
     for app, nom in APPLICATIONS.items():
         ecarts += verifier(app, nom, tous)
     for fichier in dockerfiles():

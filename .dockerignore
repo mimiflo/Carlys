@@ -5,6 +5,8 @@
 **/build
 .git
 apps/mobile
+# Le banc de charge (faux services, comptes de test) : hors de toute image.
+apps/api/tools
 # docs/ reste hors du contexte, sauf les textes légaux que l'image admin lit au build.
 docs/*
 !docs/legal
