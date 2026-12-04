@@ -99,6 +99,14 @@ scale_decide() {
   if [ -n "$latence" ] && awk -v l="$latence" -v h="$latence_haute" 'BEGIN { exit !(l > h) }'; then
     [ "$cible" -le "$actuel" ] && cible=$((actuel + 1))
   fi
+  # Même raisonnement pour les requêtes EN COURS : au-delà de la moitié de
+  # `max_conns` par exemplaire, la file de Nginx se remplit, et à `max_conns`
+  # il refuse en 503. Un cran de plus AVANT, quand la latence moyenne, elle,
+  # ne bouge encore presque pas — le banc de charge mesure ~35 requêtes en
+  # cours par exemplaire au bord de la saturation (docs/deployment/capacite.md).
+  if [ "$actuel" -gt 0 ] && [ "$en_vol" -gt $((actuel * NGINX_API_MAX_CONNS / 2)) ]; then
+    [ "$cible" -le "$actuel" ] && cible=$((actuel + 1))
+  fi
 
   [ "$cible" -lt "$mini" ] && cible="$mini"
   [ "$cible" -gt "$maxi" ] && cible="$maxi"
