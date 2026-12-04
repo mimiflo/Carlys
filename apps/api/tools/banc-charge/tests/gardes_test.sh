@@ -44,6 +44,14 @@ verifier "banc.sh : REDIS_URL distante refusée" refus \
   "$(MOT_DE_PASSE=x REDIS_URL=redis://cache.example:6379 refuse bash "$ICI/banc.sh" --sans-attente)"
 verifier "banc.sh : PGHOST distant refusé" refus \
   "$(MOT_DE_PASSE=x PGHOST=db.example refuse bash "$ICI/banc.sh" --sans-attente)"
+verifier "local.sh : hôte détourné par ?host= refusé" refus \
+  "$(refuse bash "$ICI/local.sh" demarrer 1 'postgresql://u@localhost:5432/carlys_charge?host=db.example' redis://localhost:6379/7)"
+verifier "local.sh : hôte détourné par ?hostaddr= refusé" refus \
+  "$(refuse bash "$ICI/local.sh" demarrer 1 'postgresql://u@localhost/carlys_charge?sslmode=disable&hostaddr=10.0.0.5' redis://localhost:6379/7)"
+verifier "banc.sh : PGHOSTADDR non vide refusé" refus \
+  "$(MOT_DE_PASSE=x PGHOSTADDR=10.0.0.5 refuse bash "$ICI/banc.sh" --sans-attente)"
+verifier "banc.sh : PGSERVICE non vide refusé" refus \
+  "$(MOT_DE_PASSE=x PGSERVICE=prod refuse bash "$ICI/banc.sh" --sans-attente)"
 verifier "banc.sh : sans mot de passe tiré pour la campagne, refus" refus \
   "$(env -u MOT_DE_PASSE bash -c "$(declare -f refuse); T=$T; refuse bash '$ICI/banc.sh' --sans-attente")"
 
@@ -76,12 +84,17 @@ else
   psql -Xq -d "$charge" -c "INSERT INTO \"User\" VALUES (gen_random_uuid(), 'quelqu.un@exemple.fr')" > /dev/null
   for fichier in semer.sql sessions.sql nettoyer.sql; do
     verifier "$fichier : une base qui n'est pas du banc est refusée" refus \
-      "$(refuse psql -X -v ON_ERROR_STOP=1 -v comptes=1 -v hash=h -v jeton_rt=j -d "$autre" -f "$ICI/$fichier")"
+      "$(JETON_RT=j refuse psql -X -v ON_ERROR_STOP=1 -v comptes=1 -v hash=h -d "$autre" -f "$ICI/$fichier")"
     verifier "$fichier : une base du banc avec un vrai compte est refusée" refus \
-      "$(refuse psql -X -v ON_ERROR_STOP=1 -v comptes=1 -v hash=h -v jeton_rt=j -d "$charge" -f "$ICI/$fichier")"
+      "$(JETON_RT=j refuse psql -X -v ON_ERROR_STOP=1 -v comptes=1 -v hash=h -d "$charge" -f "$ICI/$fichier")"
     verifier "$fichier : … et le compte est intact" 1 \
       "$(psql -XAtd "$charge" -c "SELECT count(*) FROM \"User\" WHERE email = 'quelqu.un@exemple.fr'")"
   done
+  # Sur une base du banc, sans JETON_RT dans l'environnement : refus — il
+  # ne passe plus par la ligne de commande (-v), lisible de tous dans ps.
+  psql -Xq -d "$charge" -c "DELETE FROM \"User\"" > /dev/null
+  verifier "sessions.sql : sans JETON_RT dans l'environnement, refus" refus \
+    "$(env -u JETON_RT bash -c "$(declare -f refuse); T=$T; refuse psql -X -v ON_ERROR_STOP=1 -d '$charge' -f '$ICI/sessions.sql'")"
   if [ -f "$ICI/../../dist/cli/admin-bootstrap.js" ]; then
     verifier "preparer.mjs : une base qui n'est pas du banc est refusée" refus \
       "$(DATABASE_URL="postgresql:///$autre?host=${PGHOST:-/var/run/postgresql}&port=${PGPORT:-5432}&user=${PGUSER:-postgres}" \

@@ -73,7 +73,7 @@ done
 # Rien que cette machine : la pile chargée, sa base, son Redis.
 adresse_locale --url "$url" || exit 2
 adresse_locale REDIS_URL "${REDIS_URL:-}" || exit 2
-adresse_locale PGHOST "${PGHOST:-}" || exit 2
+pg_local || exit 2
 # Le mot de passe des comptes du banc, tiré au semis de CETTE campagne
 # (docs/deployment/capacite.md) : jamais écrit dans le dépôt.
 [ -n "${MOT_DE_PASSE:-}" ] || {
@@ -90,7 +90,8 @@ if [ -f "$banc_dir/secrets.env" ]; then
   done
 fi
 # Les jetons de rafraîchissement des sessions semées : tirés pour CETTE
-# campagne, passés à sessions.sql (-v) et à k6 (environnement).
+# campagne, passés par l'ENVIRONNEMENT à sessions.sql (\getenv) et à k6 —
+# jamais sur une ligne de commande, que `ps` montre à tous.
 JETON_RT="$(openssl rand -hex 16)"
 export JETON_RT MOT_DE_PASSE
 
@@ -191,7 +192,7 @@ printf '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n'
 IFS=, read -r -a liste <<< "$paliers"
 for vus in "${liste[@]}"; do
   [ "$attendre" = oui ] && machine_calme
-  psql -XqAt -v jeton_rt="$JETON_RT" -f "$ici/sessions.sql" > /dev/null
+  psql -XqAt -f "$ici/sessions.sql" > /dev/null
   [ "$cache_froid" = oui ] && redis-cli -u "${REDIS_URL:?REDIS_URL pour --cache-froid}" flushdb > /dev/null
   charge="$(uptime | sed 's/.*load average: //; s/,.*//')"
   fin="$sortie/.fin-$vus"

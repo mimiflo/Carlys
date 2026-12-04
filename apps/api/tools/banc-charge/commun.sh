@@ -32,6 +32,13 @@ banc_dossier() {
 # dédiée (docs/deployment/capacite.md), jamais pointer le banc dessus.
 adresse_locale() {
   local hote="$2"
+  # Un paramètre de requête peut DÉTOURNER l'hôte d'une URL libpq
+  # (`…/base?host=ailleurs`, `hostaddr=`) : refusé, sans chercher à
+  # l'interpréter.
+  if [[ "$hote" =~ [?\&](host|hostaddr)= ]]; then
+    echo "banc : $1 ne doit pas choisir son hôte par host= ou hostaddr= : « $2 »" >&2
+    return 1
+  fi
   if [[ "$hote" == *://* ]]; then
     hote="${hote#*://}"
     hote="${hote%%[/?#]*}"
@@ -43,6 +50,18 @@ adresse_locale() {
   esac
   echo "banc : $1 doit viser cette machine (127.0.0.1, localhost ou une socket locale), pas « $hote »" >&2
   return 1
+}
+
+# `pg_local` : les variables libpq qui détourneraient psql ailleurs que
+# PGHOST — une adresse brute (PGHOSTADDR) ou un service nommé (PGSERVICE,
+# défini dans pg_service.conf) — sont refusées, PGHOST passe par
+# [adresse_locale].
+pg_local() {
+  if [ -n "${PGHOSTADDR:-}" ] || [ -n "${PGSERVICE:-}" ]; then
+    echo "banc : PGHOSTADDR et PGSERVICE doivent être vides (le banc ne vise que PGHOST, local)" >&2
+    return 1
+  fi
+  adresse_locale PGHOST "${PGHOST:-}"
 }
 
 # `lire_secret <fichier> <clé>` : la valeur de la clé, lue TELLE QUELLE.

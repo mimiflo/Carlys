@@ -38,6 +38,13 @@ if (!base.startsWith('carlys_charge')) {
   process.exit(2);
 }
 const prisma = new PrismaClient();
+// Le serveur lui-même : une socket locale (NULL) ou la boucle locale.
+const [{ adresse }] = await prisma.$queryRaw`SELECT host(inet_server_addr()) AS adresse`;
+if (adresse !== null && !/^127\.|^::1$/.test(adresse)) {
+  console.error(`preparer.mjs : le serveur ${adresse} n'est pas sur la boucle locale`);
+  await prisma.$disconnect();
+  process.exit(2);
+}
 const etrangers = await prisma.user.count({
   where: { NOT: { email: { startsWith: 'banc-', endsWith: '@carlys-bench.invalid' } } },
 });

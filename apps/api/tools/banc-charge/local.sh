@@ -94,6 +94,7 @@ demarrer() {
   # Rien que cette machine : jamais une vraie base, jamais un vrai Redis.
   adresse_locale DATABASE_URL "$database_url" || exit 2
   adresse_locale REDIS_URL "$redis_url" || exit 2
+  pg_local || exit 2
   arreter
   [ -f "$api/dist/main.js" ] || { echo "API non buildée : pnpm --filter @carlys/api build" >&2; exit 1; }
   command -v "${MINIO:-minio}" > /dev/null || { echo "MinIO introuvable (MINIO=…)" >&2; exit 1; }
@@ -123,7 +124,7 @@ demarrer() {
   attendre http://127.0.0.1:9000/minio/health/live
 
   local environnement=(
-    PATH HOME NODE_ENV=production
+    NODE_ENV=production
     DATABASE_URL="$database_url" REDIS_URL="$redis_url" TRUST_PROXY_HOPS=2
     RATE_LIMIT_TTL_SECONDS="$(conf RATE_LIMIT_TTL_SECONDS)"
     RATE_LIMIT_MAX_REQUESTS="$(conf RATE_LIMIT_MAX_REQUESTS)"
@@ -144,19 +145,27 @@ demarrer() {
     S3_ENDPOINT=http://minio:9000 S3_PUBLIC_BASE_URL=https://media.carlys.invalid/carlys-media
     SMTP_HOST=smtp.invalid 'EMAIL_FROM=Carlys <no-reply@carlys.invalid>'
   )
-  # Un nom seul prend la valeur de la variable du même nom.
-  for i in "${!environnement[@]}"; do
-    [[ "${environnement[$i]}" == *=* ]] || environnement[i]="${environnement[$i]}=${!environnement[$i]}"
-  done
+  # Un nom seul prend la valeur de la variable du même nom. Le tout part dans
+  # un fichier privé lu par `node --env-file` : aucun secret sur une ligne de
+  # commande, que `ps` montre à tous.
+  (
+    umask 077
+    for ligne in "${environnement[@]}"; do
+      [[ "$ligne" == *=* ]] || ligne="$ligne=${!ligne}"
+      printf '%s="%s"\n' "${ligne%%=*}" "${ligne#*=}"
+    done > "$dir/api.env"
+  )
+  local lanceur_api=(env -i PATH="$PATH" HOME="$HOME" node --env-file="$dir/api.env")
 
   # Le catalogue d'offres (Stripe, RevenueCat) que les webhooks référencent.
-  (cd "$api" && env -i "${environnement[@]}" node dist/cli/subscription-catalog > "$dir/catalogue.log" 2>&1)
+  (cd "$api" && "${lanceur_api[@]}" dist/cli/subscription-catalog > "$dir/catalogue.log" 2>&1)
 
   for ((i = 0; i < n; i++)); do
     port=$((3101 + i))
     # shellcheck disable=SC2046,SC2086 # des listes d'options, découpées exprès
-    (cd "$api" && lancer "api-$port" "$i" env -i "${environnement[@]}" PORT="$port" \
-      node $(conf CARLYS_API_NODE_OPTIONS) --require "$ici/faux/aiguillage.cjs" ${BANC_NODE_ARGS:-} dist/main)
+    (cd "$api" && lancer "api-$port" "$i" env -i PATH="$PATH" HOME="$HOME" PORT="$port" \
+      node --env-file="$dir/api.env" $(conf CARLYS_API_NODE_OPTIONS) --require "$ici/faux/aiguillage.cjs" \
+      ${BANC_NODE_ARGS:-} dist/main)
     amont+="    server 127.0.0.1:$port max_fails=3 fail_timeout=10s max_conns=${BANC_MAX_CONNS:-128};"$'\n'
     amont_auth+="    server 127.0.0.1:$port max_fails=3 fail_timeout=10s max_conns=${BANC_MAX_CONNS_AUTH:-8};"$'\n'
   done

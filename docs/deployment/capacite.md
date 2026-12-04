@@ -197,21 +197,32 @@ psql -f apps/api/tools/banc-charge/nettoyer.sql carlys_charge
 
 - `semer.sql`, `sessions.sql`, `nettoyer.sql` (par `garde.sql`) et
   `preparer.mjs` refusent une base dont le nom ne commence pas par
-  `carlys_charge`, ou qui porte un seul compte hors du banc
-  (`banc-<n>@carlys-bench.invalid`) ;
+  `carlys_charge`, qui porte un seul compte hors du banc
+  (`banc-<n>@carlys-bench.invalid`), ou dont le serveur n'est pas sur la
+  boucle locale (`inet_server_addr()`) ;
 - `local.sh` et `banc.sh` refusent une `DATABASE_URL`, une `REDIS_URL`, un
-  `PGHOST` ou une `--url` hors de cette machine ;
+  `PGHOST` ou une `--url` hors de cette machine, une URL qui choisit son
+  hôte par `host=` ou `hostaddr=`, et un `PGHOSTADDR` ou un `PGSERVICE` non
+  vide ;
 - le mot de passe des comptes et les jetons de rafraîchissement semés
   (`sessions.sql`) sont tirés à chaque campagne, par l'opérateur et par
   `banc.sh` ; les secrets de la pile (webhooks, /metrics, JWT) à chaque
   démarrage, dans `$BANC_DIR/secrets.env` (0600), relus clé par clé, jamais
-  sourcés ; les jetons d'administration en 0600 ;
+  sourcés ; les jetons d'administration en 0600. Aucun ne passe sur une
+  ligne de commande (que `ps` montre à tous) : `JETON_RT` par
+  l'environnement (`\getenv` dans `sessions.sql`), l'API locale par
+  `node --env-file` ;
 - `$BANC_DIR` (défaut `${TMPDIR:-/tmp}/carlys-banc-charge-<uid>`) doit être à
   l'utilisateur et en 700 ;
 - `apps/api/tools` reste hors de l'image de l'API (`.dockerignore`).
 
 `tests/gardes_test.sh` les vérifie (rejoué par `check_infra.sh`), et
 `tests/faux.test.mjs` les faux services.
+
+**Une base `carlys_charge*` semée avant c39d3c9f** (1er décembre 2026)
+porte des comptes au mot de passe et aux jetons de rafraîchissement
+DÉTERMINISTES, écrits alors dans le dépôt : une seule étape, passer
+`nettoyer.sql` dessus (puis la ressemer si elle doit resservir).
 
 **Mesurer la recette, ou le vrai serveur**, c'est monter ce banc SUR sa
 machine, avec une base dédiée `carlys_charge` semée comme ci-dessus —
