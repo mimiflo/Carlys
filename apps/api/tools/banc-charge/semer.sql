@@ -1,8 +1,13 @@
 -- Banc de charge — jeu de données à l'échelle visée, sur une base JETABLE.
 --
---   psql -v comptes=10000 -v hash='$argon2id$…' -f semer.sql <base>
+--   psql -v comptes=10000 -v hash='$argon2id$…' -f semer.sql carlys_charge
 --
--- Jamais sur une base qui sert : le fichier SUPPRIME puis recrée les comptes
+-- `hash` : l'empreinte Argon2 d'un mot de passe tiré pour CETTE campagne
+-- (docs/deployment/capacite.md), que banc.sh reçoit en MOT_DE_PASSE —
+-- jamais un mot de passe écrit dans le dépôt.
+--
+-- Jamais sur une base qui sert — garde.sql le refuse : le fichier SUPPRIME
+-- puis recrée les comptes
 -- du banc (adresse en @carlys-bench.invalid, tout leur historique avec eux),
 -- et remplit la table d'aliments si elle n'a aucune vraie ligne CIQUAL. Il
 -- suppose le catalogue d'exercices déjà semé
@@ -27,7 +32,7 @@
 -- `normalizeFoodText`. À remplacer par la vraie table quand elle est là :
 -- `node dist/cli/ciqual-import <dossier>`.
 
-\set ON_ERROR_STOP on
+\ir garde.sql
 BEGIN;
 
 -- ── Aliments (seulement si la vraie table CIQUAL n'est pas chargée) ───────

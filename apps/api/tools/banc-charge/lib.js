@@ -9,7 +9,14 @@ import { Counter } from 'k6/metrics';
 
 export const URL = (__ENV.URL || 'http://127.0.0.1:8080').replace(/\/+$/, '') + '/api/v1';
 const PAUSE = Number(__ENV.PAUSE || 1);
-const PASSWORD = __ENV.MOT_DE_PASSE || 'banc-charge-mot-de-passe';
+// Le mot de passe des comptes du banc et le préfixe de leurs jetons de
+// rafraîchissement : tirés pour CHAQUE campagne (semer.sql, banc.sh), jamais
+// écrits dans le dépôt.
+const PASSWORD = __ENV.MOT_DE_PASSE;
+const JETON_RT = __ENV.JETON_RT;
+if (!PASSWORD || !JETON_RT) {
+  throw new Error('MOT_DE_PASSE et JETON_RT manquants : lancer le scénario par banc.sh');
+}
 // RAFALE_LOGIN=1 : chaque VU arrive par une connexion Argon2 (nouvel
 // appareil, déconnexion de masse) au lieu de rafraîchir sa session.
 const LOGIN_FORCE = __ENV.RAFALE_LOGIN === '1';
@@ -134,9 +141,9 @@ export function login() {
   if (ok(res, 'login')) garder(data(res).tokens);
 }
 
-/** Le jeton du semis (`banc-rt-<n>`) au premier passage, le dernier reçu ensuite. */
+/** Le jeton du semis (`<JETON_RT>-<n>`) au premier passage, le dernier reçu ensuite. */
 export function refresh() {
-  const refreshToken = etat.refresh || `banc-rt-${vu()}`;
+  const refreshToken = etat.refresh || `${JETON_RT}-${vu()}`;
   const res = http.post(
     `${URL}/auth/refresh`,
     JSON.stringify({ refreshToken }),

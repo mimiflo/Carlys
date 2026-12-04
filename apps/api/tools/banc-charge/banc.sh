@@ -47,7 +47,9 @@ pause=1
 k6_coeurs=""
 attendre=oui
 cache_froid=non fond=non rafale="" rafale_login=0 rafale_connexions=0
-banc_dir="${BANC_DIR:-/tmp/carlys-banc-charge}"
+# shellcheck source=apps/api/tools/banc-charge/commun.sh
+. "$ici/commun.sh"
+banc_dir="$(banc_dossier)"
 sortie="$banc_dir/resultats-$(date -u +%Y%m%dT%H%M%SZ)"
 k6="${K6:-k6}"
 
@@ -68,15 +70,29 @@ while [ $# -gt 0 ]; do
     *) echo "option inconnue : $1" >&2; exit 2 ;;
   esac
 done
+# Rien que cette machine : la pile chargée, sa base, son Redis.
+adresse_locale --url "$url" || exit 2
+adresse_locale REDIS_URL "${REDIS_URL:-}" || exit 2
+adresse_locale PGHOST "${PGHOST:-}" || exit 2
+# Le mot de passe des comptes du banc, tiré au semis de CETTE campagne
+# (docs/deployment/capacite.md) : jamais écrit dans le dépôt.
+[ -n "${MOT_DE_PASSE:-}" ] || {
+  echo "MOT_DE_PASSE manquant : celui des comptes du banc, tiré au semis (semer.sql)" >&2
+  exit 2
+}
 mkdir -p "$sortie"
 command -v "$k6" > /dev/null || { echo "k6 introuvable (K6=…)" >&2; exit 1; }
-# Les secrets de la pile locale (webhooks signés, /metrics), s'il y en a.
+# Les secrets de la pile locale (webhooks signés, /metrics), s'il y en a :
+# lus clé par clé, jamais sourcés.
 if [ -f "$banc_dir/secrets.env" ]; then
-  set -a
-  # shellcheck source=/dev/null
-  . "$banc_dir/secrets.env"
-  set +a
+  for cle in STRIPE_WEBHOOK_SECRET REVENUECAT_WEBHOOK_SECRET METRICS_TOKEN; do
+    export "$cle=$(lire_secret "$banc_dir/secrets.env" "$cle")"
+  done
 fi
+# Les jetons de rafraîchissement des sessions semées : tirés pour CETTE
+# campagne, passés à sessions.sql (-v) et à k6 (environnement).
+JETON_RT="$(openssl rand -hex 16)"
+export JETON_RT MOT_DE_PASSE
 
 # Ce qui fausserait la mesure : les suites de tests, et le lint, le typage
 # et l'analyse, aussi gourmands qu'elles.
@@ -175,7 +191,7 @@ printf '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n'
 IFS=, read -r -a liste <<< "$paliers"
 for vus in "${liste[@]}"; do
   [ "$attendre" = oui ] && machine_calme
-  psql -XqAt -f "$ici/sessions.sql" > /dev/null
+  psql -XqAt -v jeton_rt="$JETON_RT" -f "$ici/sessions.sql" > /dev/null
   [ "$cache_froid" = oui ] && redis-cli -u "${REDIS_URL:?REDIS_URL pour --cache-froid}" flushdb > /dev/null
   charge="$(uptime | sed 's/.*load average: //; s/,.*//')"
   fin="$sortie/.fin-$vus"

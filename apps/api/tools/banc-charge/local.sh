@@ -21,11 +21,13 @@
 # Nginx, puis le banc, qui joue le proxy de bord en posant X-Forwarded-For.
 #
 # Secrets : tirés au hasard à chaque démarrage, jamais écrits dans le dépôt ;
-# banc.sh les relit dans $BANC_DIR/secrets.env (0600) pour signer les
+# banc.sh les relit, clé par clé, dans secrets.env (0600) pour signer les
 # webhooks et lire /metrics. Les URL publiques visent .invalid : l'API
 # refuse de démarrer en production sur une adresse locale, et le banc
 # n'envoie aucun e-mail.
-# Journaux et état : $BANC_DIR (défaut /tmp/carlys-banc-charge).
+# Journaux et état : $BANC_DIR (défaut ${TMPDIR:-/tmp}/carlys-banc-charge-<uid>),
+# privé (700) — commun.sh refuse un dossier ouvert aux autres. Seules les
+# adresses de cette machine sont acceptées (DATABASE_URL, REDIS_URL).
 # Profil processeur d'un exemplaire, écrit à son arrêt (`local.sh arreter`) :
 #   BANC_NODE_ARGS="--cpu-prof --cpu-prof-dir=/tmp/profils" local.sh demarrer …
 # Amonts : ceux de la production (_replicas.sh), l'authentification sur le
@@ -38,8 +40,9 @@ set -euo pipefail
 ici="$(cd "$(dirname "$0")" && pwd)"
 api="$(cd "$ici/../.." && pwd)"
 depot="$(cd "$api/../.." && pwd)"
-dir="${BANC_DIR:-/tmp/carlys-banc-charge}"
-mkdir -p "$dir"
+# shellcheck source=apps/api/tools/banc-charge/commun.sh
+. "$ici/commun.sh"
+dir="$(banc_dossier)"
 
 # Lit une clé de la configuration versionnée du serveur (production.conf
 # l'emporte sur commun.conf), pour ne rien recopier.
@@ -84,26 +87,35 @@ demarrer() {
   local n="$1" database_url="$2" redis_url="$3" coeurs dernier i port amont="" amont_auth=""
   coeurs="$(nproc)"
   dernier=$((coeurs - 1))
-  [ "$n" -ge 1 ] && [ "$n" -lt "$coeurs" ] || { echo "1 à $dernier exemplaires sur $coeurs cœurs" >&2; exit 1; }
+  if [ "$n" -lt 1 ] || [ "$n" -ge "$coeurs" ]; then
+    echo "1 à $dernier exemplaires sur $coeurs cœurs" >&2
+    exit 1
+  fi
+  # Rien que cette machine : jamais une vraie base, jamais un vrai Redis.
+  adresse_locale DATABASE_URL "$database_url" || exit 2
+  adresse_locale REDIS_URL "$redis_url" || exit 2
   arreter
   [ -f "$api/dist/main.js" ] || { echo "API non buildée : pnpm --filter @carlys/api build" >&2; exit 1; }
   command -v "${MINIO:-minio}" > /dev/null || { echo "MinIO introuvable (MINIO=…)" >&2; exit 1; }
 
-  umask 077
-  cat > "$dir/secrets.env" << EOF
-JWT_ACCESS_SECRET=$(openssl rand -hex 32)
-LOG_FINGERPRINT_SECRET=$(openssl rand -hex 32)
-S3_ACCESS_KEY_ID=banc$(openssl rand -hex 4)
-S3_SECRET_ACCESS_KEY=$(openssl rand -hex 16)
-STRIPE_WEBHOOK_SECRET=whsec_$(openssl rand -hex 16)
-REVENUECAT_WEBHOOK_SECRET=$(openssl rand -hex 16)
-METRICS_TOKEN=$(openssl rand -hex 16)
-EOF
-  umask 022
-  set -a
-  # shellcheck source=/dev/null
-  . "$dir/secrets.env"
-  set +a
+  # Tirés au hasard, exportés pour l'API, puis écrits (0600) pour banc.sh,
+  # qui les relit clé par clé.
+  JWT_ACCESS_SECRET="$(openssl rand -hex 32)"
+  LOG_FINGERPRINT_SECRET="$(openssl rand -hex 32)"
+  S3_ACCESS_KEY_ID="banc$(openssl rand -hex 4)"
+  S3_SECRET_ACCESS_KEY="$(openssl rand -hex 16)"
+  STRIPE_WEBHOOK_SECRET="whsec_$(openssl rand -hex 16)"
+  REVENUECAT_WEBHOOK_SECRET="$(openssl rand -hex 16)"
+  METRICS_TOKEN="$(openssl rand -hex 16)"
+  export JWT_ACCESS_SECRET LOG_FINGERPRINT_SECRET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY \
+    STRIPE_WEBHOOK_SECRET REVENUECAT_WEBHOOK_SECRET METRICS_TOKEN
+  (
+    umask 077
+    for cle in JWT_ACCESS_SECRET LOG_FINGERPRINT_SECRET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY \
+      STRIPE_WEBHOOK_SECRET REVENUECAT_WEBHOOK_SECRET METRICS_TOKEN; do
+      printf '%s=%s\n' "$cle" "${!cle}"
+    done > "$dir/secrets.env"
+  )
 
   MINIO_ROOT_USER="$S3_ACCESS_KEY_ID" MINIO_ROOT_PASSWORD="$S3_SECRET_ACCESS_KEY" \
     lancer minio "$dernier" "${MINIO:-minio}" server --quiet --address 127.0.0.1:9000 "$dir/minio-donnees"

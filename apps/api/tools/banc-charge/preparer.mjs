@@ -10,7 +10,8 @@
 // Variables : DATABASE_URL, JWT_ACCESS_SECRET (le coffre des secrets TOTP
 // en dérive), S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, BANC_URL, ADMINS (3).
 import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3';
-import { writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { chmodSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +27,25 @@ const { totpVaultKey } = require(join(dist, 'modules/admin/application/totp-vaul
 const sortie = process.argv[2];
 const url = (process.env.BANC_URL ?? 'http://127.0.0.1:8080') + '/api/v1';
 const admins = Number(process.env.ADMINS ?? 3);
-const MOT_DE_PASSE = 'banc-charge-admin-mot-de-passe';
+// Tiré à chaque préparation : il ne sert qu'à connecter ces comptes, ici.
+const MOT_DE_PASSE = randomBytes(24).toString('base64url');
+
+// Le même garde-fou que garde.sql : une base du banc, qui ne porte que des
+// comptes du banc. Rien n'est créé ailleurs — ni bucket, ni administrateur.
+const base = decodeURIComponent(new URL(process.env.DATABASE_URL ?? '').pathname.slice(1));
+if (!base.startsWith('carlys_charge')) {
+  console.error(`preparer.mjs : « ${base} » n'est pas une base du banc (carlys_charge…)`);
+  process.exit(2);
+}
+const prisma = new PrismaClient();
+const etrangers = await prisma.user.count({
+  where: { NOT: { email: { startsWith: 'banc-', endsWith: '@carlys-bench.invalid' } } },
+});
+if (etrangers > 0) {
+  console.error(`preparer.mjs : « ${base} » porte ${etrangers} compte(s) hors du banc`);
+  await prisma.$disconnect();
+  process.exit(2);
+}
 
 const s3 = new S3Client({
   endpoint: 'http://127.0.0.1:9000',
@@ -43,7 +62,6 @@ for (const Bucket of ['carlys-media', 'carlys-private']) {
   });
 }
 
-const prisma = new PrismaClient();
 const passwords = {
   hash: (p) =>
     argon2.hash(p, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 }),
@@ -77,5 +95,10 @@ for (let n = 1; n <= admins; n += 1) {
   jetons.push(session.accessToken);
 }
 await prisma.$disconnect();
-writeFileSync(sortie, JSON.stringify({ admins: jetons }));
+// Des jetons d'administration valables : lisibles par leur seul
+// propriétaire, dans le dossier privé du banc.
+writeFileSync(sortie, JSON.stringify({ admins: jetons }), { mode: 0o600 });
+// `mode` ne vaut qu'à la création : un fichier d'une préparation précédente
+// garderait ses droits.
+chmodSync(sortie, 0o600);
 console.log(`buckets prêts, ${jetons.length} admin(s) connecté(s) → ${sortie}`);

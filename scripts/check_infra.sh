@@ -25,7 +25,7 @@ shellcheck -x -S warning \
   scripts/ci/*.sh scripts/ci/tests/*.sh \
   scripts/android_branding.sh scripts/mobile_platforms.sh scripts/bootstrap_mobile.sh \
   infrastructure/minio/*.sh infrastructure/nginx/tests/*.sh \
-  apps/api/tools/banc-charge/*.sh
+  apps/api/tools/banc-charge/*.sh apps/api/tools/banc-charge/tests/*.sh
 
 echo "── Dockerfile : manifestes avant sources ───────────────────────────"
 python3 scripts/ci/verifier_dockerfiles.py
@@ -58,6 +58,12 @@ bash scripts/server/tests/supervision_test.sh
 
 echo "── Vhosts nginx : journal sans jeton, compression ──────────────────"
 bash infrastructure/nginx/tests/nginx_test.sh
+
+echo "── Banc de charge : garde-fous, faux services ──────────────────────"
+# Sans base PostgreSQL joignable (la CI), le volet des bases est SAUTÉ et le
+# dit ; le reste tourne partout.
+bash apps/api/tools/banc-charge/tests/gardes_test.sh
+node --test apps/api/tools/banc-charge/tests/faux.test.mjs
 
 echo ""
 echo "Toutes les vérifications d'infrastructure sont passées."
