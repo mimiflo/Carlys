@@ -10,6 +10,7 @@ import '../auth/jwt.dart';
 import '../auth/token_deadline.dart';
 import '../auth/token_refresher.dart';
 import '../auth/token_storage.dart';
+import 'busy_retry_interceptor.dart';
 
 /// Ajoute le Bearer token et rejoue une fois la requête après un 401
 /// si le rafraîchissement de session réussit.
@@ -202,6 +203,8 @@ final dioProvider = Provider<Dio>((ref) {
       dio: dio,
     ),
   );
+  // Après l'authentification : un rejeu repasse par elle (jeton à jour).
+  dio.interceptors.add(BusyRetryInterceptor(dio: dio));
   if (kDebugMode) {
     // Jamais d'en-têtes dans les logs : le header Authorization y passerait.
     dio.interceptors.add(

@@ -19,6 +19,10 @@ class FakeSyncApi implements SyncApi {
   /// empoisonnée, 409 pour un conflit…) — tant que l'entrée est présente.
   final Map<String, int> statusByEntityId = {};
 
+  /// Ids d'entités refusées par un serveur SATURÉ : 503 `SERVICE_BUSY` et
+  /// `Retry-After`, comme le pose Nginx.
+  final Set<String> busyIds = {};
+
   /// Journal des appels réussis, dans l'ordre : `type:id`.
   final List<String> log = [];
 
@@ -36,6 +40,27 @@ class FakeSyncApi implements SyncApi {
       throw DioException(
         requestOptions: RequestOptions(path: '/sync'),
         type: DioExceptionType.connectionError,
+      );
+    }
+    if (busyIds.contains(entityId)) {
+      throw DioException(
+        requestOptions: RequestOptions(path: '/sync'),
+        type: DioExceptionType.badResponse,
+        response: Response(
+          requestOptions: RequestOptions(path: '/sync'),
+          statusCode: 503,
+          headers: Headers.fromMap({
+            'retry-after': ['2'],
+          }),
+          data: {
+            'error': {
+              'code': 'SERVICE_BUSY',
+              'message': 'Le service est très sollicité.',
+              'details': <Object>[],
+              'requestId': 'r',
+            },
+          },
+        ),
       );
     }
     final statusCode = rejectedIds.contains(entityId)

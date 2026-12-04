@@ -96,6 +96,29 @@ void main() {
     });
   });
 
+  group('serveur saturé (503 SERVICE_BUSY)', () {
+    test('jamais mise de côté : un refus passager attend son tour, sans '
+        'compter comme une panne', () async {
+      final id = await enqueue();
+      api.busyIds.add(id);
+      for (var i = 0; i < 2 * SyncEngine.serverAttemptsMax; i++) {
+        clock = clock.add(const Duration(minutes: 6));
+        await engine.syncNow();
+      }
+
+      final operation = (await allOperations()).single;
+      expect(operation.status, 'pending');
+      expect(operation.serverErrorCount, 0);
+      expect(api.attemptsByEntityId[id], 2 * SyncEngine.serverAttemptsMax);
+
+      // Le serveur se libère : l'opération part.
+      api.busyIds.remove(id);
+      clock = clock.add(const Duration(minutes: 6));
+      await engine.syncNow();
+      expect(await allOperations(), isEmpty);
+    });
+  });
+
   group('plafond de tentatives', () {
     /// Fait échouer [id] avec un 503 jusqu'à ce que le plafond soit atteint,
     /// en laissant passer le backoff (plafonné à 5 min) entre deux essais.

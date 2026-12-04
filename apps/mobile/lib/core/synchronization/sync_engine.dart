@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/workout_session/data/repositories/workout_close_conflict_resolver.dart';
+import '../api/busy_retry_interceptor.dart' show estOccupe;
 import '../database/app_database.dart';
 import '../logging/app_logger.dart';
 import 'sync_api.dart';
@@ -216,7 +217,9 @@ class SyncEngine {
         await _states.rejected(operation, 'HTTP $statusCode');
         return _Outcome.proceed;
       }
-      if (statusCode != null && statusCode >= 500) {
+      if (statusCode != null &&
+          statusCode >= 500 &&
+          !estOccupe(exception.response)) {
         final exhausted = await _states.serverError(
           operation,
           statusCode,
@@ -224,7 +227,8 @@ class SyncEngine {
         );
         return exhausted ? _Outcome.hold : _Outcome.stop;
       }
-      // Réseau, 401 (session à renouveler) ou 429 (débit) : plus tard.
+      // Réseau, 401 (session à renouveler), 429 (débit) ou serveur SATURÉ
+      // (503 `SERVICE_BUSY`, passager : jamais compté comme panne) : plus tard.
       await _states.retryLater(operation);
       return _Outcome.stop;
     } catch (exception) {
