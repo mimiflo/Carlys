@@ -147,6 +147,10 @@ api_attendre_exemplaires_sains() {
 # Requêtes en cours par exemplaire, au plus (`max_conns`) : au-delà, Nginx
 # refuse en 503 (carlys-api-upstream.conf.example). Lu aussi par _scale.sh.
 NGINX_API_MAX_CONNS=128
+# Et sur l'amont des routes d'Argon2 : les 8 fils de libuv
+# (carlys-api-upstream.conf.example dit pourquoi). Lu aussi par le banc
+# (apps/api/tools/banc-charge/local.sh).
+NGINX_API_MAX_CONNS_AUTH=8
 nginx_upstream_name() { printf 'carlys_api_%s' "$1"; }
 nginx_upstream_file() { printf '%s/carlys-%s-api-upstream.conf' "$CARLYS_NGINX_CONF_DIR" "$1"; }
 
@@ -185,7 +189,7 @@ upstream $(nginx_upstream_name "$env_name")_auth {
     zone $(nginx_upstream_name "$env_name")_auth 64k;
     least_conn;
 
-$(for port in "$@"; do printf '    server 127.0.0.1:%s max_fails=3 fail_timeout=10s max_conns=8;\n' "$port"; done)
+$(for port in "$@"; do printf '    server 127.0.0.1:%s max_fails=3 fail_timeout=10s max_conns=%s;\n' "$port" "$NGINX_API_MAX_CONNS_AUTH"; done)
     keepalive 64;
     keepalive_requests 1000;
 }

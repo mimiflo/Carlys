@@ -1665,6 +1665,13 @@ l'adresse du client, `carlys-compression-api.conf` la compression du JSON,
 `carlys-api-refus.conf` ses en-têtes), `carlys-hsts.conf` la valeur HSTS,
 `carlys-journal.conf` le journal d'accès sans jeton.
 
+**L'ordre, quand un vhost nomme un amont nouveau** (`carlys_api_<env>_auth`,
+décembre 2026) : laisser d'abord `carlysctl` réécrire l'amont
+(`sudo carlysctl heal <env>`, ou le prochain déploiement), PUIS copier les
+nouveaux vhosts. Dans l'autre ordre, `nginx -t` refuse les vhosts — « host
+not found in upstream » — tant que l'amont engendré ne déclare pas le
+groupe qu'ils nomment.
+
 **Et la configuration de rtr1 n'est dans aucun de ces dépôts.** Un changement
 qui touche les en-têtes attendus de lui — les trois du §6 — doit être porté
 là-bas à la main, par qui en a l'accès. Le §6 dit comment vérifier qu'il a bien

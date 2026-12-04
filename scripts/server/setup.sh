@@ -228,33 +228,10 @@ poser_amont_initial() {
     return 0
   fi
   mkdir -p /etc/nginx/conf.d
-  cat > "$cible" <<FIN
-# Carlys — amont de l'API de « $env_name ». État de DÉPART posé par setup.sh.
-#
-# Réécrit par \`carlysctl\` au premier déploiement, avec les ports que Docker
-# aura réellement attribués aux exemplaires. Ne pas éditer à la main.
-#
-# Le raisonnement complet est dans
-# infrastructure/nginx/carlys-api-upstream.conf.example.
-
-upstream carlys_api_${env_name} {
-    zone carlys_api_${env_name} 64k;
-    least_conn;
-
-    server 127.0.0.1:${premier_port} max_fails=3 fail_timeout=10s max_conns=128;
-
-    keepalive 256;
-}
-
-upstream carlys_api_${env_name}_auth {
-    zone carlys_api_${env_name}_auth 64k;
-    least_conn;
-
-    server 127.0.0.1:${premier_port} max_fails=3 fail_timeout=10s max_conns=8;
-
-    keepalive 64;
-}
-FIN
+  # Le MÊME rendu que carlysctl (_replicas.sh) : amont principal et amont
+  # d'Argon2, zone, keepalive, bornes — une seule source, jamais une copie
+  # qui dériverait.
+  nginx_render_upstream "$env_name" "$premier_port" > "$cible"
   chmod 644 "$cible"
   ok "$cible"
 }

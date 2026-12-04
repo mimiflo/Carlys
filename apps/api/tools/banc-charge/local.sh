@@ -54,6 +54,12 @@ conf() {
   printf '%s' "$valeur"
 }
 
+# Les bornes de l'amont de la production (scripts/server/_replicas.sh), lues
+# là-bas pour ne rien recopier.
+borne() {
+  sed -n "s/^$1=//p" "$depot/scripts/server/_replicas.sh"
+}
+
 arreter() {
   if [ -f "$dir/nginx.pid" ]; then nginx -p "$dir" -c "$dir/nginx.conf" -s stop 2> /dev/null || true; fi
   for f in "$dir"/api-*.pid "$dir/minio.pid" "$dir/faux.pid"; do
@@ -166,8 +172,8 @@ demarrer() {
     (cd "$api" && lancer "api-$port" "$i" env -i PATH="$PATH" HOME="$HOME" PORT="$port" \
       node --env-file="$dir/api.env" $(conf CARLYS_API_NODE_OPTIONS) --require "$ici/faux/aiguillage.cjs" \
       ${BANC_NODE_ARGS:-} dist/main)
-    amont+="    server 127.0.0.1:$port max_fails=3 fail_timeout=10s max_conns=${BANC_MAX_CONNS:-128};"$'\n'
-    amont_auth+="    server 127.0.0.1:$port max_fails=3 fail_timeout=10s max_conns=${BANC_MAX_CONNS_AUTH:-8};"$'\n'
+    amont+="    server 127.0.0.1:$port max_fails=3 fail_timeout=10s max_conns=${BANC_MAX_CONNS:-$(borne NGINX_API_MAX_CONNS)};"$'\n'
+    amont_auth+="    server 127.0.0.1:$port max_fails=3 fail_timeout=10s max_conns=${BANC_MAX_CONNS_AUTH:-$(borne NGINX_API_MAX_CONNS_AUTH)};"$'\n'
   done
 
   # BANC_AUTH_SEPAREE=non : l'authentification sur l'amont principal, comme

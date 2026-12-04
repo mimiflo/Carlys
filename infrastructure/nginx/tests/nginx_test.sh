@@ -138,6 +138,8 @@ done
 for env_name in production staging; do
   verifier "amont $env_name : zone partagée entre les workers" 1 \
     "$(grep -c "^    zone carlys_api_$env_name 64k;" "$T/conf.d/amont-$env_name.conf")"
+  verifier "amont $env_name : keepalive_requests dans les deux amonts" 2 \
+    "$(grep -c '^    keepalive_requests 1000;' "$T/conf.d/amont-$env_name.conf")"
 done
 # Le reste imite le nginx.conf de Debian/Ubuntu : un journal global au format
 # `combined`, `gzip on` sans types, conf.d puis sites.
