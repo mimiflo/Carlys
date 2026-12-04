@@ -264,7 +264,7 @@ verifier "l'API reçoit l'identifiant de Nginx (32 hex), pas celui du client" ou
   "$([[ "$recu" =~ ^[0-9a-f]{32}$ ]] && echo oui || echo non)"
 sleep 0.2
 verifier "le journal d'accès porte le statut de l'amont et cet identifiant" 1 \
-  "$(grep -c "GET /api/v1/petit?correle=1 HTTP/1.1\" 200 .* amont=200 id=$recu\$" "$T/access.log" || true)"
+  "$(grep -c "GET /api/v1/petit?correle=1 HTTP/1.1\" 200 .* amont=200 vers=127.0.0.1:$APP id=$recu\$" "$T/access.log" || true)"
 
 echo
 echo "Argon2 sur son propre budget de connexions"
@@ -296,6 +296,12 @@ for chemin in /api/v1/auth/login?lent /api/v1/auth/register?lent /api/v1/auth/re
     "$(grep -c '^200$' "$T/rafale-auth" || true) $(grep -c '^503$' "$T/rafale-auth" || true)"
   verifier "$chemin : pendant la rafale, les autres routes répondent" 200 "$pendant"
 done
+# Ce que le journal dit d'un refus pour SATURATION : aucun exemplaire n'a
+# été essayé — `vers=` nomme le GROUPE (une ip:port nommerait un
+# exemplaire tombé) ; `amont=502`, le statut que Nginx s'est donné.
+sleep 0.2
+verifier "journal : refus de saturation → vers=<groupe>, amont=502" oui \
+  "$(grep -q '"GET /API/V1/ADMIN/AUTH/LOGIN?lent HTTP/1.1" 503 .* amont=502 vers=carlys_api_production_auth id=' "$T/access.log" && echo oui || echo non)"
 for chemin in /api/v1/lent /api/v1/auth/refresh?lent /api/v1/admin/auth/totp?lent; do
   rafale api.carlys.example "$chemin" 40 "$T/rafale-api"
   wait "${envois[@]}"
@@ -379,6 +385,10 @@ for hote in api.carlys.example api-staging.carlys.example; do
     "http://127.0.0.1:$PORT/api/v1/petit" > /dev/null
   verifier "$hote : CORS, aucune autre origine" "" "$(entete "$T/entetes" access-control-allow-origin)"
 done
+# Et d'un exemplaire TOMBÉ : `vers=` porte son ip:port, `amont=502`.
+sleep 0.2
+verifier "journal : exemplaire tombé → vers=<ip:port>, amont=502" oui \
+  "$(grep -q '"GET /api/v1/petit HTTP/1.1" 503 .* amont=502 vers=127.0.0.1:'"$APP"' id=' "$T/access.log" && echo oui || echo non)"
 
 printf '\n%s réussi(s), %s échec(s)\n' "$reussis" "$echecs"
 [ "$echecs" -eq 0 ]
