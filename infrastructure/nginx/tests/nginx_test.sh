@@ -70,6 +70,8 @@ class Gestion(http.server.BaseHTTPRequestHandler):
             time.sleep(0.8)
         corps = (json.dumps({"data": {"ok": True}}) if self.path.startswith("/api/v1/petit") else gros).encode()
         self.send_response(200)
+        # L'identifiant que Nginx a transmis, renvoyé pour que le test le lise.
+        self.send_header("X-Recu-Request-Id", self.headers.get("X-Request-Id", ""))
         self.send_header("Content-Type", "application/json; charset=utf-8" if self.path.startswith("/api/") else "text/html")
         self.send_header("Content-Length", str(len(corps)))
         self.end_headers()
@@ -245,6 +247,19 @@ for hote in api.carlys.example api-staging.carlys.example; do
   verifier "$hote : 3 Mio ailleurs dans l'API restent coupés à 1 Mio" 413 \
     "$(envoi "$hote" POST photo-3m.jpg /api/v1/nutrition/meals)"
 done
+
+echo
+echo "journal d'accès corrélé à l'API"
+# Nginx transmet SON identifiant ($request_id) à l'API, qui le reprend dans
+# ses journaux et sa réponse : une ligne du journal d'accès se retrouve
+# dans les journaux de l'API, et le statut de l'amont dit qui a répondu.
+recu="$(curl -s -D - -o /dev/null -H 'Host: api.carlys.example' -H 'X-Request-Id: forge-par-le-client' \
+  "http://127.0.0.1:$PORT/api/v1/petit?correle=1" | grep -i '^x-recu-request-id:' | cut -d ' ' -f 2 | tr -d '\r')"
+verifier "l'API reçoit l'identifiant de Nginx (32 hex), pas celui du client" oui \
+  "$([[ "$recu" =~ ^[0-9a-f]{32}$ ]] && echo oui || echo non)"
+sleep 0.2
+verifier "le journal d'accès porte le statut de l'amont et cet identifiant" 1 \
+  "$(grep -c "GET /api/v1/petit?correle=1 HTTP/1.1\" 200 .* amont=200 id=$recu\$" "$T/access.log" || true)"
 
 echo
 echo "authentification sur son propre budget de connexions"
