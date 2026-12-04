@@ -185,7 +185,7 @@ upstream $(nginx_upstream_name "$env_name")_auth {
     zone $(nginx_upstream_name "$env_name")_auth 64k;
     least_conn;
 
-$(for port in "$@"; do printf '    server 127.0.0.1:%s max_fails=3 fail_timeout=10s max_conns=32;\n' "$port"; done)
+$(for port in "$@"; do printf '    server 127.0.0.1:%s max_fails=3 fail_timeout=10s max_conns=8;\n' "$port"; done)
     keepalive 64;
     keepalive_requests 1000;
 }

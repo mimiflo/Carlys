@@ -30,7 +30,7 @@
 #   BANC_NODE_ARGS="--cpu-prof --cpu-prof-dir=/tmp/profils" local.sh demarrer …
 # Amonts : ceux de la production (_replicas.sh), l'authentification sur le
 # sien ; réglables pour une expérience : BANC_MAX_CONNS (128),
-# BANC_MAX_CONNS_AUTH (32), BANC_KEEPALIVE (256), BANC_AUTH_SEPAREE (oui).
+# BANC_MAX_CONNS_AUTH (8), BANC_KEEPALIVE (256), BANC_AUTH_SEPAREE (oui).
 # Requêtes du coach en parallèle par exemplaire : BANC_COACH_PARALLELE (8),
 # soit COACH_MAX_CONCURRENT_REQUESTS.
 set -euo pipefail
@@ -146,7 +146,7 @@ EOF
     (cd "$api" && lancer "api-$port" "$i" env -i "${environnement[@]}" PORT="$port" \
       node $(conf CARLYS_API_NODE_OPTIONS) --require "$ici/faux/aiguillage.cjs" ${BANC_NODE_ARGS:-} dist/main)
     amont+="    server 127.0.0.1:$port max_fails=3 fail_timeout=10s max_conns=${BANC_MAX_CONNS:-128};"$'\n'
-    amont_auth+="    server 127.0.0.1:$port max_fails=3 fail_timeout=10s max_conns=${BANC_MAX_CONNS_AUTH:-32};"$'\n'
+    amont_auth+="    server 127.0.0.1:$port max_fails=3 fail_timeout=10s max_conns=${BANC_MAX_CONNS_AUTH:-8};"$'\n'
   done
 
   # BANC_AUTH_SEPAREE=non : l'authentification sur l'amont principal, comme

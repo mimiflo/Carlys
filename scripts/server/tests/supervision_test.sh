@@ -423,6 +423,15 @@ echo 'CARLYS_SCALE_DOWN_PATIENCE=1' >> "$ENV_STAGING"
 decider() { appeler scale_decide staging "$ENV_STAGING" 2 1 0 '' "$1" > /dev/null; cut -d' ' -f1-3 "$BANC_SORTIE"; }
 verifier "charge en baisse, rien en vol : on descend" "1 descendre charge-en-baisse" "$(decider 0)"
 verifier "une réponse du coach en vol : on attend" "2 attendre requetes-en-cours" "$(decider 1)"
+# Requêtes en cours par exemplaire au-delà de la moitié de `max_conns`
+# (128) : la file de Nginx se remplit — un cran de plus, même quand les
+# utilisateurs et le débit, eux, ne le demanderaient pas encore.
+monter() { appeler scale_decide staging "$ENV_STAGING" 2 1 0 '' "$1" > /dev/null; cut -d' ' -f1-3 "$BANC_SORTIE"; }
+echo 'CARLYS_SCALE_MAX=4' >> "$ENV_STAGING"
+verifier "en vol : 64 par exemplaire, la moitié de max_conns — pas de cran" \
+  "2 attendre requetes-en-cours" "$(monter 128)"
+verifier "en vol : 66 par exemplaire, au-delà de la moitié — un cran de plus" \
+  "3 monter charge-en-hausse" "$(monter 132)"
 appeler scale_apply staging "$ENV_STAGING" 1 > /dev/null || true
 grep -q -- 'up -d --no-deps --no-recreate api' "$FAUX_JOURNAL" && garde=oui || garde=non
 verifier "changer le nombre ne recrée jamais les exemplaires qui restent" oui "$garde"

@@ -155,6 +155,29 @@ void main() {
     },
   );
 
+  test('serveur saturé (503 SERVICE_BUSY) : une panne passagère, pas « pas '
+      'encore ouvert »', () async {
+    // Le 503 que Nginx pose quand l'API est saturée porte l'enveloppe du
+    // contrat, sous SERVICE_BUSY : le paiement est configuré, il faudra
+    // seulement réessayer.
+    final container = containerFor(
+      FakeSubscriptionRepository(
+        checkoutAvailable: true,
+        checkoutError: const ServerException(
+          'Le service est très sollicité : réessaie dans un instant.',
+          statusCode: 503,
+          code: 'SERVICE_BUSY',
+          fromApi: true,
+        ),
+      ),
+    );
+
+    expect(
+      await container.read(subscriptionActionsProvider).buy(offer),
+      isA<CheckoutFailed>(),
+    );
+  });
+
   test('hors ligne : le DIRE, au lieu d’une panne générique', () async {
     final container = containerFor(
       FakeSubscriptionRepository(

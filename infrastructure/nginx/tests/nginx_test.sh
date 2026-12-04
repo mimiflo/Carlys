@@ -264,7 +264,7 @@ verifier "le journal d'accès porte le statut de l'amont et cet identifiant" 1 \
 echo
 echo "Argon2 sur son propre budget de connexions"
 # 40 connexions lentes à la fois (Argon2 sous rafale) : l'amont des routes
-# qui calculent Argon2 en prend 32 par exemplaire et refuse le reste ; les
+# qui calculent Argon2 en prend 8 par exemplaire et refuse le reste ; les
 # autres routes — rafraîchissement de session compris — ne s'en aperçoivent
 # pas.
 # Les curl en arrière-plan sont gardés dans $envois : un `wait` nu
@@ -284,7 +284,7 @@ for chemin in /api/v1/auth/login?lent /api/v1/auth/register?lent /api/v1/auth/re
   sleep 0.2
   pendant="$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: api.carlys.example' "http://127.0.0.1:$PORT/api/v1/petit")"
   wait "${envois[@]}"
-  verifier "$chemin : 32 servies, le reste refusé (503)" "32 8" \
+  verifier "$chemin : 8 servies, le reste refusé (503)" "8 32" \
     "$(grep -c '^200$' "$T/rafale-auth" || true) $(grep -c '^503$' "$T/rafale-auth" || true)"
   verifier "$chemin : pendant la rafale, les autres routes répondent" 200 "$pendant"
 done

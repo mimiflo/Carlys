@@ -442,7 +442,8 @@ Deux conséquences, la seconde pire que la première :
   `deploy.sh` meurt alors sans rien basculer et sans écrire `DEPLOYED`, donc le
   cycle complet tient dans une seule passe et recommence aussitôt ;
 - à chaque tour, la bascule recrée les conteneurs **avant** la vérification de
-  santé, et l'amont Nginx n'est réécrit qu'après : le service rend 502 pendant
+  santé, et l'amont Nginx n'est réécrit qu'après : l'API rend 503
+  (`SERVICE_BUSY`, le refus de Nginx quand il ne joint aucun exemplaire) pendant
   toute l'attente puis tout le retour arrière — plusieurs minutes par tour.
 
 Un sha qui a échoué est donc mis de côté, **définitivement pour ce sha**. Ce

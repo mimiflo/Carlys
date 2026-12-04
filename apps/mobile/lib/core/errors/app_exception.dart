@@ -44,12 +44,21 @@ sealed class AppException implements Exception {
   /// `corps`, `lecture`, `ecriture`… (voir `_cutDetail`).
   final String? transportDetail;
 
-  /// La réponse d'erreur portait l'ENVELOPPE de l'API Carlys : [message]
-  /// est alors une phrase écrite par l'API, et le statut dit ce que l'API a
-  /// décidé. Faux pour la page d'erreur d'un intermédiaire (nginx quand
-  /// l'API est arrêtée, portail captif, proxy d'entreprise) : son 503 ne
-  /// veut pas dire « pas encore activé », et son texte ne s'affiche pas.
+  /// La réponse d'erreur portait l'ENVELOPPE du contrat Carlys : [message]
+  /// est alors une phrase écrite pour la personne. Faux pour la page
+  /// d'erreur d'un intermédiaire (portail captif, proxy d'entreprise) : son
+  /// texte ne s'affiche pas.
+  ///
+  /// Vrai, en revanche, ne veut pas toujours dire que l'API a DÉCIDÉ : Nginx
+  /// met ses propres refus à l'enveloppe (snippets/carlys-api-surcharge.conf)
+  /// — 503 `SERVICE_BUSY` quand l'API est saturée ou arrêtée, 504
+  /// `GATEWAY_TIMEOUT` quand elle répond trop tard. Un 503 [isBusy] ne veut
+  /// donc pas dire « pas encore activé » : il demande de réessayer.
   final bool fromApi;
+
+  /// Serveur debout mais saturé (`SERVICE_BUSY`, de l'API ou de Nginx) : un
+  /// refus PASSAGER, jamais une décision sur la demande elle-même.
+  bool get isBusy => statusCode == 503 && code == 'SERVICE_BUSY';
 
   /// Code de l'enveloppe d'erreur de l'API (`SERVICE_BUSY`,
   /// `IDENTIFIER_CONFLICT`…), quand la réponse en portait une : il distingue
