@@ -236,7 +236,10 @@ describe('EmailService', () => {
     const b = banc();
     b.service.sendEmailVerification('membre@carlys.test', 'jeton-abc');
 
-    const arret = b.service.onModuleDestroy().then(() => b.ordre.push('arrêt'));
+    const arret = b.service
+      .onModuleDestroy()
+      .then(() => b.service.onApplicationShutdown())
+      .then(() => b.ordre.push('arrêt'));
 
     // On draine TOUTE la file de microtâches sans débloquer l'envoi : si
     // l'arrêt ne l'attendait pas, il aurait déjà fermé et rendu la main.
@@ -247,6 +250,25 @@ describe('EmailService', () => {
     b.poser(1);
     await arret;
 
+    expect(b.ordre).toEqual(['envoi 1', 'transporteur fermé', 'arrêt']);
+  });
+
+  it('un envoi lancé APRÈS le premier drainage part avant la fermeture', async () => {
+    // Nest draine (`onModuleDestroy`) AVANT de fermer le serveur HTTP : une
+    // requête servie entre les deux peut encore lancer un envoi. Le second
+    // drainage (`onApplicationShutdown`, après la fermeture HTTP) l'attend,
+    // et c'est lui seul qui ferme le transporteur.
+    const b = banc();
+    await b.service.onModuleDestroy();
+    expect(b.close).not.toHaveBeenCalled();
+
+    b.service.sendPasswordReset('membre@carlys.test', 'jeton-tardif');
+    const arret = b.service.onApplicationShutdown().then(() => b.ordre.push('arrêt'));
+    await toutesMicrotaches();
+    expect(b.close).not.toHaveBeenCalled();
+
+    b.poser(1);
+    await arret;
     expect(b.ordre).toEqual(['envoi 1', 'transporteur fermé', 'arrêt']);
   });
 

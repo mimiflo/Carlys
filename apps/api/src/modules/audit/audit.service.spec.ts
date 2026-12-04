@@ -70,6 +70,23 @@ function banc(): Banc {
 }
 
 describe('AuditService', () => {
+  it('une écriture lancée APRÈS le premier drainage est posée avant l’arrêt', async () => {
+    // Nest draine (`onModuleDestroy`) AVANT de fermer le serveur HTTP : une
+    // requête servie entre les deux peut encore écrire. Le second drainage
+    // (`onApplicationShutdown`, après la fermeture HTTP) l'attend.
+    const b = banc();
+    await b.service.onModuleDestroy();
+
+    b.service.record({ action: 'auth.login' });
+    const arret = b.service.onApplicationShutdown().then(() => b.ordre.push('arrêt'));
+    await toutesMicrotaches();
+    expect(b.ordre).toEqual([]);
+
+    b.poser(1);
+    await arret;
+    expect(b.ordre).toEqual(['écriture 1', 'arrêt']);
+  });
+
   it('record ne bloque PAS l’appelant', async () => {
     // La garantie d'origine, vérifiée en premier : c'est elle qu'on ne veut
     // surtout pas perdre en ajoutant le registre des écritures en vol.

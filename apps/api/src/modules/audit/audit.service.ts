@@ -1,4 +1,4 @@
-import { Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { type OnApplicationShutdown, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { type DrainageResult, TravauxEnVol } from '../../common/async/travaux-en-vol';
 import { PrismaService } from '../../database/prisma/prisma.service';
@@ -40,7 +40,7 @@ export type AuditFlushResult = DrainageResult;
  * loggé mais ne fait pas échouer l'opération métier.
  */
 @Injectable()
-export class AuditService implements OnModuleDestroy {
+export class AuditService implements OnModuleDestroy, OnApplicationShutdown {
   /**
    * Les écritures EN VOL, celles que `record` a lancées sans les attendre.
    *
@@ -116,8 +116,17 @@ export class AuditService implements OnModuleDestroy {
     return this.enVol.drainer();
   }
 
-  /** Arrêt propre : ce qui est en vol se pose avant que le processus parte. */
+  /**
+   * Arrêt propre, en DEUX drainages : `onModuleDestroy` passe AVANT la
+   * fermeture du serveur HTTP — une requête servie entre les deux peut
+   * encore écrire —, `onApplicationShutdown` APRÈS, quand plus rien
+   * n'arrive. Ce qui est en vol se pose avant que le processus parte.
+   */
   async onModuleDestroy(): Promise<void> {
+    await this.flush();
+  }
+
+  async onApplicationShutdown(): Promise<void> {
     await this.flush();
   }
 }

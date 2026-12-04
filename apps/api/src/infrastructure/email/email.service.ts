@@ -1,4 +1,4 @@
-import { Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { type OnApplicationShutdown, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { createTransport, type Transporter } from 'nodemailer';
 import { type DrainageResult, TravauxEnVol } from '../../common/async/travaux-en-vol';
@@ -46,7 +46,7 @@ type LinkKind = 'verification' | 'reset';
  * du drainage, et il n'a pas à exister en deux exemplaires.
  */
 @Injectable()
-export class EmailService implements OnModuleDestroy {
+export class EmailService implements OnModuleDestroy, OnApplicationShutdown {
   private readonly transporter: Transporter;
   private readonly enVol: TravauxEnVol;
 
@@ -122,11 +122,19 @@ export class EmailService implements OnModuleDestroy {
   }
 
   /**
-   * Arrêt propre. L'ordre compte : on DRAINE d'abord, on ferme ensuite.
-   * L'inverse — fermer le transporteur puis partir — est ce qui perdait les
-   * e-mails de vérification et de réinitialisation à chaque déploiement.
+   * Arrêt propre, en DEUX drainages. Nest appelle `onModuleDestroy` AVANT de
+   * fermer le serveur HTTP : une requête servie entre les deux peut encore
+   * lancer un envoi. Le premier drainage vide ce qui est en vol ; le second
+   * (`onApplicationShutdown`, après la fermeture HTTP, plus rien n'arrive)
+   * attend ces derniers-là, et c'est seulement ensuite que le transporteur
+   * se ferme. Fermer d'abord est ce qui perdait les e-mails de vérification
+   * et de réinitialisation à chaque déploiement.
    */
   async onModuleDestroy(): Promise<void> {
+    await this.flush();
+  }
+
+  async onApplicationShutdown(): Promise<void> {
     await this.flush();
     this.transporter.close();
   }
