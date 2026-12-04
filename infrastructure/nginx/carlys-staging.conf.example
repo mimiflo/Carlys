@@ -105,7 +105,12 @@ server {
     # routes. Le rafraîchissement de session, lui, reste sur l'amont
     # principal : il ouvre l'application, et le priver de places la fermait
     # à tous dès la saturation (carlys-api-upstream.conf.example).
-    location ~ ^/api/v1/(auth/(login|register|reset-password|change-password)|admin/auth/login)$ {
+    # `~*` et `/?` : Express sert aussi `/auth/LOGIN` et `/auth/login/`
+    # (routage insensible à la casse, barre finale tolérée) — sans eux, ces
+    # écritures contournaient le budget. DELETE /api/v1/users/me calcule
+    # aussi Argon2 (ré-authentification), mais rarement : il reste sur
+    # l'amont principal, sans routage par méthode.
+    location ~* ^/api/v1/(auth/(login|register|reset-password|change-password)|admin/auth/login)/?$ {
         gzip off;
         proxy_pass http://carlys_api_staging_auth;
     }

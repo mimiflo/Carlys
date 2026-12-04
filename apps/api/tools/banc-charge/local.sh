@@ -198,7 +198,7 @@ $amont_auth    keepalive 64;
     set \$carlys_cors_identifiants "";
     location /api/v1/auth/ { gzip off; proxy_pass http://carlys_api_banc; }
     location /api/v1/admin/auth/ { gzip off; proxy_pass http://carlys_api_banc; }
-    location ~ ^/api/v1/(auth/(login|register|reset-password|change-password)|admin/auth/login)\$ { gzip off; proxy_pass http://$amont_connexion; }
+    location ~* ^/api/v1/(auth/(login|register|reset-password|change-password)|admin/auth/login)/?\$ { gzip off; proxy_pass http://$amont_connexion; }
     location ~ ^/api/v1/nutrition/meals/[^/]+/photo$ { client_max_body_size 6m; proxy_pass http://carlys_api_banc; }
     location = /api/v1/nutrition/meal-scans { client_max_body_size 6m; proxy_pass http://carlys_api_banc; }
     location / { proxy_pass http://carlys_api_banc; }

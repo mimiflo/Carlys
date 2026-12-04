@@ -279,7 +279,10 @@ rafale() { # rafale <hôte> <chemin> <nombre> <fichier des statuts>
   done
 }
 for chemin in /api/v1/auth/login?lent /api/v1/auth/register?lent /api/v1/auth/reset-password?lent \
-  /api/v1/auth/change-password?lent /api/v1/admin/auth/login?lent; do
+  /api/v1/auth/change-password?lent /api/v1/admin/auth/login?lent \
+  /api/v1/auth/LOGIN?lent /api/v1/auth/login/?lent /API/V1/ADMIN/AUTH/LOGIN?lent; do
+  # Les trois derniers : Express les sert aussi (routage insensible à la
+  # casse, barre finale tolérée) — ils ne doivent pas contourner le budget.
   rafale api.carlys.example "$chemin" 40 "$T/rafale-auth"
   sleep 0.2
   pendant="$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: api.carlys.example' "http://127.0.0.1:$PORT/api/v1/petit")"
