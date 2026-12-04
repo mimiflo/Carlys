@@ -66,24 +66,22 @@ function nomCanonique(value: string): string | null {
   }
 }
 
-/**
- * Les noms qui se reconnaissent SANS ICU : la liste canonique, plus `UTC`.
- * Construire un `Intl.DateTimeFormat` pour poser la question coûtait 1 % du
- * processeur d'un exemplaire au banc de charge du 6 novembre 2026
- * (docs/deployment/capacite.md) : chaque lecture de la progression la
- * reposait pour le même `Europe/Paris`. Les téléphones envoient presque
- * toujours un nom canonique ; les alias et les autres casses passent par
- * ICU, comme avant, et rien ne se garde — aucune mémoire qu'un client
- * remplirait en variant la casse.
- */
-const NOMS_DIRECTS: ReadonlySet<string> = new Set([...ZONES_CANONIQUES, UTC]);
-
 /** Vrai si `value` est un identifiant de fuseau IANA reconnu (ex. `Europe/Paris`). */
 export function isIanaTimeZone(value: unknown): value is string {
   if (typeof value !== 'string' || value.length === 0) {
     return false;
   }
-  return NOMS_DIRECTS.has(value) || estIana(value);
+  // Sans ICU d'abord : construire un `Intl.DateTimeFormat` pour poser la
+  // question coûtait 1 % du processeur d'un exemplaire au banc de charge du
+  // 6 novembre 2026 (docs/deployment/capacite.md), chaque lecture de la
+  // progression la reposant pour le même `Europe/Paris`. Les téléphones
+  // envoient le plus souvent un nom de la liste d'ICU ; pas toujours —
+  // `Asia/Kolkata` et `Europe/Kyiv`, que des téléphones envoient, ne sont
+  // pas des noms CANONIQUES pour l'ICU de Node 22 (qui garde `Asia/Calcutta`
+  // et `Europe/Kiev`) : ceux-là, comme les autres casses, passent par ICU,
+  // à chaque fois, et rien ne se garde — aucune mémoire qu'un client
+  // remplirait en variant la casse.
+  return ZONES_CANONIQUES.has(value) || value === UTC || estIana(value);
 }
 
 function estIana(value: string): boolean {
