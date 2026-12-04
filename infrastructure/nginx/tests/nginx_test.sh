@@ -64,6 +64,11 @@ gros = json.dumps({"data": [{"id": i, "nom": "Développé couché", "description
 class Gestion(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         journal.write(self.path + "\n")
+        if "coupe" in self.path:
+            # La requête est LUE, puis la connexion se ferme sans réponse :
+            # un exemplaire qui meurt en plein traitement.
+            self.close_connection = True
+            return
         if "trop-lent" in self.path:
             time.sleep(3)
         elif "lent" in self.path:
@@ -309,6 +314,18 @@ verifier "délai dépassé : code de l'enveloppe" GATEWAY_TIMEOUT \
   "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["error"]["code"])' "$T/corps504" 2>/dev/null || true)"
 verifier "délai dépassé : requestId, une chaîne non vide" oui \
   "$(python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["error"]["requestId"]; print("oui" if isinstance(r,str) and r else "non")' "$T/corps504" 2>/dev/null || true)"
+
+echo
+echo "API coupée APRÈS avoir reçu la requête : un 504, jamais un 503"
+# Nginx dit 502 (« upstream prematurely closed »), mais la requête est partie
+# vers l'exemplaire, qui a pu l'exécuter : l'inviter à réessayer pourrait la
+# doubler. Seul un 502 dont rien n'est parti reste un 503 SERVICE_BUSY.
+curl -s -D "$T/entetes-coupe" -o "$T/corps-coupe" -H "Host: api.carlys.example" \
+  "http://127.0.0.1:$PORT/api/v1/coupe" > /dev/null
+verifier "coupée après réception : statut" 504 "$(head -n 1 "$T/entetes-coupe" | cut -d ' ' -f 2)"
+verifier "coupée après réception : pas de Retry-After" 0 "$(grep -ci '^retry-after:' "$T/entetes-coupe" || true)"
+verifier "coupée après réception : code de l'enveloppe" GATEWAY_TIMEOUT \
+  "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["error"]["code"])' "$T/corps-coupe" 2>/dev/null || true)"
 
 echo
 echo "journal d'erreurs sans jeton, amont tombé"

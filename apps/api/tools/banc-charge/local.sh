@@ -173,6 +173,7 @@ error_log $dir/nginx-erreurs.log warn;
 worker_rlimit_nofile $(ulimit -Hn);
 events { worker_connections $(ulimit -Hn); }
 http {
+  include conf.d/carlys-journal.conf;
   access_log off;
   client_body_temp_path $dir/nginx-tmp;
   proxy_temp_path $dir/nginx-tmp;
@@ -205,8 +206,11 @@ $amont_auth    keepalive 64;
   }
 }
 EOF
-  # Les snippets du dépôt, sous le même chemin relatif que sur le serveur.
-  rm -rf "$dir/snippets" && cp -r "$depot/infrastructure/nginx/snippets" "$dir/snippets"
+  # Les snippets et conf.d du dépôt, sous le même chemin relatif que sur le
+  # serveur.
+  rm -rf "$dir/snippets" "$dir/conf.d"
+  cp -r "$depot/infrastructure/nginx/snippets" "$dir/snippets"
+  cp -r "$depot/infrastructure/nginx/conf.d" "$dir/conf.d"
   mkdir -p "$dir/nginx-tmp"
   nginx -p "$dir" -c "$dir/nginx.conf"
 
