@@ -426,12 +426,21 @@ verifier "une réponse du coach en vol : on attend" "2 attendre requetes-en-cour
 # Requêtes en cours par exemplaire au-delà de la moitié de `max_conns`
 # (128) : la file de Nginx se remplit — un cran de plus, même quand les
 # utilisateurs et le débit, eux, ne le demanderaient pas encore.
-monter() { appeler scale_decide staging "$ENV_STAGING" 2 1 0 '' "$1" > /dev/null; cut -d' ' -f1-3 "$BANC_SORTIE"; }
-echo 'CARLYS_SCALE_MAX=4' >> "$ENV_STAGING"
+# Une COPIE du .env, plafond relevé : le fichier partagé par les essais
+# suivants n'est pas touché.
+cp "$ENV_STAGING" "$BANC/env-plafond-4"
+echo 'CARLYS_SCALE_MAX=4' >> "$BANC/env-plafond-4"
+monter() { appeler scale_decide staging "$BANC/env-plafond-4" 2 1 0 '' "$1" "${2:-$1}" > /dev/null; cut -d' ' -f1-3 "$BANC_SORTIE"; }
 verifier "en vol : 64 par exemplaire, la moitié de max_conns — pas de cran" \
   "2 attendre requetes-en-cours" "$(monter 128)"
 verifier "en vol : 66 par exemplaire, au-delà de la moitié — un cran de plus" \
   "3 monter charge-en-hausse" "$(monter 132)"
+# Le travail du coach sans requête ouverte (132 en vol, dont 10 requêtes
+# HTTP) ne prend aucune place à Nginx, et un exemplaire de plus n'irait pas
+# plus vite que le modèle : pas de cran pour lui.
+verifier "en vol : du travail du coach, peu de requêtes HTTP — pas de cran" \
+  "2 attendre requetes-en-cours" "$(monter 132 10)"
+verifier "le .env partagé n'est pas modifié" '' "$(grep '^CARLYS_SCALE_MAX=' "$ENV_STAGING")"
 appeler scale_apply staging "$ENV_STAGING" 1 > /dev/null || true
 grep -q -- 'up -d --no-deps --no-recreate api' "$FAUX_JOURNAL" && garde=oui || garde=non
 verifier "changer le nombre ne recrée jamais les exemplaires qui restent" oui "$garde"
@@ -486,8 +495,8 @@ verifier "… jamais le .env, réservé aux secrets" '' "$(grep '^CARLYS_API_REP
 # elle compte quand même, sinon la décision descend sur elle.
 echo 2 > "$BANC/travail-3100"
 appeler metrics_summary staging "$ENV_STAGING" > /dev/null
-verifier "le travail du coach compte dans en_vol, sans requête HTTP ouverte" en_vol=2 \
-  "$(grep -o 'en_vol=[0-9]*' "$BANC_SORTIE")"
+verifier "le travail du coach compte dans en_vol, sans requête HTTP ouverte" "en_vol=2 http_en_vol=0" \
+  "$(grep -o ' en_vol=[0-9]*' "$BANC_SORTIE" | tr -d ' ') $(grep -o 'http_en_vol=[0-9]*' "$BANC_SORTIE")"
 banc_nettoyer
 
 drainage 99 0

@@ -61,6 +61,8 @@ metrics_scrape_one() {
 #          ouverts (`carlys_api_ai_work_open`, file et écriture finale
 #          comprises) — ils survivent à leur requête (page quittée, scan
 #          relu par l'appareil), voir metrics_travail>
+#   http_en_vol=<les seules requêtes HTTP en cours (lecture de /metrics
+#          exclue) : ce qui occupe des places `max_conns` de Nginx>
 #   requetes=<compteur cumulé de requêtes HTTP, somme des exemplaires>
 #   latence_somme=<secondes cumulées>  latence_compte=<requêtes comptées>
 #
@@ -74,7 +76,7 @@ metrics_summary() {
   mapfile -t ports < <(api_replica_ports "$env_name" "$file")
 
   if [ "${#ports[@]}" -eq 0 ]; then
-    printf 'horodatage=%s lus=0 refuses=0 code= utilisateurs=-1 requetes=0 latence_somme=0 latence_compte=0 en_vol=0' "$(maintenant)"
+    printf 'horodatage=%s lus=0 refuses=0 code= utilisateurs=-1 requetes=0 latence_somme=0 latence_compte=0 en_vol=0 http_en_vol=0' "$(maintenant)"
     return 0
   fi
 
@@ -109,7 +111,7 @@ metrics_summary() {
       if (vu) {
         lus++
         # Moins un : la lecture de /metrics est elle-meme une requete en vol.
-        if (f > 1) en_vol += f - 1
+        if (f > 1) { en_vol += f - 1; http_en_vol += f - 1 }
         en_vol += ia
         # Presence : globale (comptee dans Redis), donc JAMAIS additionnee.
         # La sommer multiplierait les utilisateurs par le nombre
@@ -141,9 +143,9 @@ metrics_summary() {
     /^carlys_api_http_request_duration_seconds_count\{/  { lat_compte += $2 }
 
     END {
-      printf "horodatage=%s lus=%d refuses=%d code=%s utilisateurs=%s requetes=%d latence_somme=%.6f latence_compte=%d en_vol=%d",
+      printf "horodatage=%s lus=%d refuses=%d code=%s utilisateurs=%s requetes=%d latence_somme=%.6f latence_compte=%d en_vol=%d http_en_vol=%d",
         horodatage, lus, refuses, dernier_code, (fige ? utilisateurs : -1),
-        requetes, lat_somme, lat_compte, en_vol
+        requetes, lat_somme, lat_compte, en_vol, http_en_vol
     }
   '
 }

@@ -194,7 +194,7 @@ cible = max( ⌈utilisateurs en ligne / CARLYS_SCALE_USERS_PER_REPLICA⌉,
              1 )
 
 si latence moyenne > CARLYS_SCALE_LATENCY_HIGH_MS  →  cible = max(cible, actuel + 1)
-si requêtes en cours > actuel × max_conns / 2      →  cible = max(cible, actuel + 1)
+si requêtes HTTP en cours > actuel × max_conns / 2 →  cible = max(cible, actuel + 1)
 
 cible bornée à [CARLYS_SCALE_MIN, plafond]
 ```
@@ -203,12 +203,20 @@ cible bornée à [CARLYS_SCALE_MIN, plafond]
 même charge de deux façons ; les additionner doublerait la pile pour un seul
 pic.
 
-**Les requêtes en cours** (`en_vol` de `/metrics`) : au-delà de la moitié de
-`max_conns` (128, `NGINX_API_MAX_CONNS` dans `_replicas.sh`) par exemplaire,
-la file de Nginx se remplit, et à `max_conns` il refuse en 503. Un cran de
-plus avant, quand la latence moyenne ne bouge encore presque pas — le banc de
-charge mesure ~35 requêtes en cours par exemplaire au bord de la saturation
-([capacite.md](capacite.md)).
+**Les requêtes HTTP en cours** (`http_en_vol`, lu dans `/metrics`) : Nginx
+n'a pas de file (la directive `queue` n'existe que dans Nginx Plus) — à
+`max_conns` (128, `NGINX_API_MAX_CONNS` dans `_replicas.sh`) requêtes en
+cours par exemplaire, il refuse en 503. Au-delà de la moitié, la marge avant
+ce refus fond : un cran de plus avant, quand la latence moyenne ne bouge
+encore presque pas — le banc de charge mesure ~35 requêtes en cours par
+exemplaire au bord de la saturation ([capacite.md](capacite.md)).
+
+Le travail du coach SANS requête ouverte (`carlys_api_ai_work_open` : une
+réponse finie page quittée, un scan relu plus tard) ne pousse pas cette
+règle : il n'occupe aucune place à Nginx, et un exemplaire de plus n'irait
+pas plus vite que le modèle, qui est son goulot. Il compte en revanche dans
+`en_vol`, qui empêche de descendre sur un travail en cours. Un flux du coach,
+lui, tient sa requête HTTP ouverte : il compte, puisqu'il occupe une place.
 
 **La latence ajoute UN cran, elle ne fixe pas la cible.** Elle ne dit pas
 combien d'exemplaires il faut, elle dit que ceux qui tournent n'y arrivent pas.

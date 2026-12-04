@@ -67,7 +67,7 @@ scale_cible() {
     }'
 }
 
-# `scale_decide <env> <.env> <exemplaires actuels> <utilisateurs> <rps> <latence_ms> [<en_vol>]`
+# `scale_decide <env> <.env> <exemplaires actuels> <utilisateurs> <rps> <latence_ms> [<en_vol>] [<http_en_vol>]`
 #
 # Rend une ligne : `<cible> <verdict> <raison> <votes_baisse>` où verdict vaut
 # `monter`, `descendre`, `garder` ou `attendre`.
@@ -84,6 +84,7 @@ scale_cible() {
 # comportement du tour suivant.
 scale_decide() {
   local env_name="$1" file="$2" actuel="$3" utilisateurs="$4" rps="$5" latence="$6" en_vol="${7:-0}"
+  local http_en_vol="${8:-$en_vol}"
   local mini maxi cible depuis patience votes latence_haute
 
   mini="$(scale_min "$file")"
@@ -99,12 +100,20 @@ scale_decide() {
   if [ -n "$latence" ] && awk -v l="$latence" -v h="$latence_haute" 'BEGIN { exit !(l > h) }'; then
     [ "$cible" -le "$actuel" ] && cible=$((actuel + 1))
   fi
-  # Même raisonnement pour les requêtes EN COURS : au-delà de la moitié de
-  # `max_conns` par exemplaire, la file de Nginx se remplit, et à `max_conns`
-  # il refuse en 503. Un cran de plus AVANT, quand la latence moyenne, elle,
-  # ne bouge encore presque pas — le banc de charge mesure ~35 requêtes en
-  # cours par exemplaire au bord de la saturation (docs/deployment/capacite.md).
-  if [ "$actuel" -gt 0 ] && [ "$en_vol" -gt $((actuel * NGINX_API_MAX_CONNS / 2)) ]; then
+  # Même raisonnement pour les requêtes HTTP EN COURS : Nginx n'a pas de file
+  # (la directive `queue` n'existe que dans Nginx Plus) — à `max_conns`
+  # requêtes en cours par exemplaire, il REFUSE en 503. Au-delà de la
+  # moitié, la marge avant ce refus fond : un cran de plus AVANT, quand la
+  # latence moyenne, elle, ne bouge encore presque pas — le banc de charge
+  # mesure ~35 requêtes en cours par exemplaire au bord de la saturation
+  # (docs/deployment/capacite.md).
+  #
+  # Les requêtes HTTP SEULES (`http_en_vol`), pas le travail du coach sans
+  # requête ouverte (`en_vol` le compte, pour ne jamais descendre dessus) :
+  # il n'occupe aucune place à Nginx, et un exemplaire de plus n'irait pas
+  # plus vite que le modèle, qui est son goulot. Un flux du coach, lui, tient
+  # sa requête ouverte : il compte, puisqu'il occupe une place.
+  if [ "$actuel" -gt 0 ] && [ "$http_en_vol" -gt $((actuel * NGINX_API_MAX_CONNS / 2)) ]; then
     [ "$cible" -le "$actuel" ] && cible=$((actuel + 1))
   fi
 
