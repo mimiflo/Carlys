@@ -24,7 +24,12 @@ void main() {
 
   /// Une réponse d'erreur telle que l'API l'écrit, passée par le VRAI
   /// convertisseur : ce test éprouve la chaîne entière, pas une doublure.
-  AppException http(int status, {String? message, String? requestId}) {
+  AppException http(
+    int status, {
+    String? message,
+    String? requestId,
+    String code = 'X',
+  }) {
     final options = RequestOptions(path: '/auth/social');
     return mapDioException(
       DioException.badResponse(
@@ -37,7 +42,7 @@ void main() {
               ? '<html>nginx</html>'
               : {
                   'error': {
-                    'code': 'X',
+                    'code': code,
                     'message': message,
                     'details': <Object?>[],
                     if (requestId != null) 'requestId': requestId,
@@ -249,6 +254,25 @@ void main() {
         'Le serveur Carlys n’a pas pu ouvrir ta session. Réessaie dans un '
         'instant.',
       );
+    });
+
+    test('503 SERVICE_BUSY (Nginx, API saturée) : une panne passagère, pas '
+        '« arrive bientôt »', () {
+      // Nginx met désormais son refus à l'enveloppe du contrat
+      // (snippets/carlys-api-surcharge.conf) : l'enveloppe est là, mais ce
+      // n'est pas l'API qui DÉCIDE « fournisseur non activé ».
+      final failure = of(
+        http(
+          503,
+          message: 'Le service est très sollicité : réessaie dans un instant.',
+          requestId: '0123456789abcdef0123456789abcdef',
+          code: 'SERVICE_BUSY',
+        ),
+      );
+      expect(failure.code, 'http-503');
+      expect(failure.unavailable, isFalse);
+      expect(failure.message, contains('Réessaie dans un instant'));
+      expect(failure.reference, '01234567');
     });
 
     for (final status in [401, 403]) {

@@ -245,9 +245,10 @@ SocialAuthFailure _http(
     ),
     // Le fournisseur n'est pas configuré sur le serveur. L'API masque le
     // message des 5xx : c'est le STATUT qui porte le sens. Seulement le 503
-    // de l'API elle-même (son enveloppe) : celui de nginx, API arrêtée ou
-    // en redémarrage, n'annonce rien de tel et tombe dans le cas général.
-    503 when error.fromApi => SocialAuthFailure(
+    // que l'API DÉCIDE : sans enveloppe (page d'un intermédiaire), ou sous
+    // `SERVICE_BUSY` (Nginx ou l'API saturés, qui demandent de réessayer),
+    // il n'annonce rien de tel et tombe dans le cas général.
+    503 when error.fromApi && !error.isBusy => SocialAuthFailure(
       code: code,
       requestId: requestId,
       message:
