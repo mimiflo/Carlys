@@ -144,6 +144,9 @@ api_attendre_exemplaires_sains() {
 }
 
 # ── L'amont Nginx ───────────────────────────────────────────────────────────
+# Requêtes en cours par exemplaire, au plus (`max_conns`) : au-delà, Nginx
+# refuse en 503 (carlys-api-upstream.conf.example). Lu aussi par _scale.sh.
+NGINX_API_MAX_CONNS=128
 nginx_upstream_name() { printf 'carlys_api_%s' "$1"; }
 nginx_upstream_file() { printf '%s/carlys-%s-api-upstream.conf' "$CARLYS_NGINX_CONF_DIR" "$1"; }
 
@@ -169,12 +172,13 @@ upstream $(nginx_upstream_name "$env_name") {
     zone $(nginx_upstream_name "$env_name") 64k;
     least_conn;
 
-$(for port in "$@"; do printf '    server 127.0.0.1:%s max_fails=3 fail_timeout=10s max_conns=128;\n' "$port"; done)
+$(for port in "$@"; do printf '    server 127.0.0.1:%s max_fails=3 fail_timeout=10s max_conns=%s;\n' "$port" "$NGINX_API_MAX_CONNS"; done)
     keepalive 256;
     keepalive_requests 1000;
 }
 
-# L'authentification (/api/v1/auth/, /api/v1/admin/auth/) : les MÊMES
+# Les routes qui calculent Argon2 (connexion, inscription, mot de passe,
+# connexion au back-office ; les vhosts `api` les y envoient) : les MÊMES
 # exemplaires, sous un budget à part — une rafale d'Argon2 ne prend pas les
 # places des autres routes.
 upstream $(nginx_upstream_name "$env_name")_auth {

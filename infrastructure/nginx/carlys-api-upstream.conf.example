@@ -80,8 +80,10 @@ upstream carlys_api_production {
 
 # ── L'authentification sur son propre budget ─────────────────────────────────
 #
-# /api/v1/auth/ et /api/v1/admin/auth/ passent par CET amont (vhosts `api`) :
-# les mêmes exemplaires, mais au plus 32 requêtes en cours par exemplaire.
+# Les routes qui calculent Argon2 — connexion, inscription, changement et
+# réinitialisation du mot de passe, connexion au back-office — passent par
+# CET amont (vhosts `api`) : les mêmes exemplaires, mais au plus 32 requêtes
+# en cours par exemplaire.
 # Une connexion coûte 28 ms de processeur (Argon2) — dix ouvertures
 # d'accueil — et une rafale (nouvelle version qui déconnecte, notification
 # à toute la base) remplissait les 128 places de l'amont principal : toutes
@@ -89,6 +91,14 @@ upstream carlys_api_production {
 # budget à part, la rafale est refusée au-delà de 32 (503 + Retry-After,
 # l'application réessaie), et le reste de l'application continue d'être
 # servi. Les limites de débit de l'API, elles, ne changent pas.
+#
+# PAS tout /api/v1/auth/ : le rafraîchissement de session y passait d'abord.
+# Il ne coûte rien (une empreinte SHA-256), mais il OUVRE l'application ; à
+# saturation, ses 32 places se remplissaient, chaque ouverture refusée se
+# réessayait, et l'application se fermait à presque tous — au banc, deux
+# exemplaires à 2 400 VU : 38 % de refus et p95 864 ms, contre 3 % et
+# 370 ms avec le rafraîchissement sur l'amont principal
+# (docs/deployment/capacite.md).
 
 upstream carlys_api_production_auth {
     zone carlys_api_production_auth 64k;

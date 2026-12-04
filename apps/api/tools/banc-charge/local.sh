@@ -30,7 +30,7 @@
 #   BANC_NODE_ARGS="--cpu-prof --cpu-prof-dir=/tmp/profils" local.sh demarrer …
 # Amonts : ceux de la production (_replicas.sh), l'authentification sur le
 # sien ; réglables pour une expérience : BANC_MAX_CONNS (128),
-# BANC_MAX_CONNS_AUTH (32), BANC_KEEPALIVE (256).
+# BANC_MAX_CONNS_AUTH (32), BANC_KEEPALIVE (256), BANC_AUTH_SEPAREE (oui).
 # Requêtes du coach en parallèle par exemplaire : BANC_COACH_PARALLELE (8),
 # soit COACH_MAX_CONCURRENT_REQUESTS.
 set -euo pipefail
@@ -149,6 +149,10 @@ EOF
     amont_auth+="    server 127.0.0.1:$port max_fails=3 fail_timeout=10s max_conns=${BANC_MAX_CONNS_AUTH:-32};"$'\n'
   done
 
+  # BANC_AUTH_SEPAREE=non : l'authentification sur l'amont principal, comme
+  # avant son budget à part — pour mesurer ce que ce budget change.
+  local amont_connexion=carlys_api_banc_auth
+  [ "${BANC_AUTH_SEPAREE:-oui}" = non ] && amont_connexion=carlys_api_banc
   cat > "$dir/nginx.conf" << EOF
 worker_processes auto;
 worker_cpu_affinity$(for ((i = 0; i < coeurs; i++)); do printf ' 1%0*d' "$dernier" 0; done);
@@ -180,8 +184,9 @@ $amont_auth    keepalive 64;
     include snippets/carlys-api-surcharge.conf;
     set \$carlys_cors_origine "";
     set \$carlys_cors_identifiants "";
-    location /api/v1/auth/ { gzip off; proxy_pass http://carlys_api_banc_auth; }
-    location /api/v1/admin/auth/ { gzip off; proxy_pass http://carlys_api_banc_auth; }
+    location /api/v1/auth/ { gzip off; proxy_pass http://carlys_api_banc; }
+    location /api/v1/admin/auth/ { gzip off; proxy_pass http://carlys_api_banc; }
+    location ~ ^/api/v1/(auth/(login|register|reset-password|change-password)|admin/auth/login)\$ { gzip off; proxy_pass http://$amont_connexion; }
     location ~ ^/api/v1/nutrition/meals/[^/]+/photo$ { client_max_body_size 6m; proxy_pass http://carlys_api_banc; }
     location = /api/v1/nutrition/meal-scans { client_max_body_size 6m; proxy_pass http://carlys_api_banc; }
     location / { proxy_pass http://carlys_api_banc; }

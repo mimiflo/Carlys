@@ -140,15 +140,23 @@ server {
 
     # Réponses d'authentification JAMAIS compressées (BREACH) : jetons et
     # adresse saisie dans la même réponse. Voir le snippet de compression.
-    # Et sur leur PROPRE amont (`carlys_api_<env>_auth`, même exemplaires,
-    # 32 places chacun) : une rafale d'Argon2 ne remplit pas les places des
-    # autres routes (carlys-api-upstream.conf.example).
     location /api/v1/auth/ {
         gzip off;
-        proxy_pass http://carlys_api_production_auth;
+        proxy_pass http://carlys_api_production;
     }
 
     location /api/v1/admin/auth/ {
+        gzip off;
+        proxy_pass http://carlys_api_production;
+    }
+
+    # Les routes qui calculent ARGON2 (28 ms de processeur chacune) sur leur
+    # propre amont (`carlys_api_production_auth`, mêmes exemplaires, 32 places
+    # chacun) : une rafale de connexions ne remplit pas les places des autres
+    # routes. Le rafraîchissement de session, lui, reste sur l'amont
+    # principal : il ouvre l'application, et le priver de places la fermait
+    # à tous dès la saturation (carlys-api-upstream.conf.example).
+    location ~ ^/api/v1/(auth/(login|register|reset-password|change-password)|admin/auth/login)$ {
         gzip off;
         proxy_pass http://carlys_api_production_auth;
     }

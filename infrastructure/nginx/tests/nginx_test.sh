@@ -64,9 +64,9 @@ gros = json.dumps({"data": [{"id": i, "nom": "Développé couché", "description
 class Gestion(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         journal.write(self.path + "\n")
-        if "/trop-lent" in self.path:
+        if "trop-lent" in self.path:
             time.sleep(3)
-        elif "/lent" in self.path:
+        elif "lent" in self.path:
             time.sleep(0.8)
         corps = (json.dumps({"data": {"ok": True}}) if self.path.startswith("/api/v1/petit") else gros).encode()
         self.send_response(200)
@@ -262,10 +262,11 @@ verifier "le journal d'accès porte le statut de l'amont et cet identifiant" 1 \
   "$(grep -c "GET /api/v1/petit?correle=1 HTTP/1.1\" 200 .* amont=200 id=$recu\$" "$T/access.log" || true)"
 
 echo
-echo "authentification sur son propre budget de connexions"
-# 40 connexions lentes à la fois (Argon2 sous rafale) : l'amont
-# d'authentification en prend 32 par exemplaire et refuse le reste ; les
-# autres routes, sur l'amont principal, ne s'en aperçoivent pas.
+echo "Argon2 sur son propre budget de connexions"
+# 40 connexions lentes à la fois (Argon2 sous rafale) : l'amont des routes
+# qui calculent Argon2 en prend 32 par exemplaire et refuse le reste ; les
+# autres routes — rafraîchissement de session compris — ne s'en aperçoivent
+# pas.
 # Les curl en arrière-plan sont gardés dans $envois : un `wait` nu
 # attendrait aussi l'application factice, qui ne finit jamais.
 rafale() { # rafale <hôte> <chemin> <nombre> <fichier des statuts>
@@ -277,7 +278,8 @@ rafale() { # rafale <hôte> <chemin> <nombre> <fichier des statuts>
     envois+=($!)
   done
 }
-for chemin in /api/v1/auth/lent /api/v1/admin/auth/lent; do
+for chemin in /api/v1/auth/login?lent /api/v1/auth/register?lent /api/v1/auth/reset-password?lent \
+  /api/v1/auth/change-password?lent /api/v1/admin/auth/login?lent; do
   rafale api.carlys.example "$chemin" 40 "$T/rafale-auth"
   sleep 0.2
   pendant="$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: api.carlys.example' "http://127.0.0.1:$PORT/api/v1/petit")"
@@ -286,9 +288,12 @@ for chemin in /api/v1/auth/lent /api/v1/admin/auth/lent; do
     "$(grep -c '^200$' "$T/rafale-auth" || true) $(grep -c '^503$' "$T/rafale-auth" || true)"
   verifier "$chemin : pendant la rafale, les autres routes répondent" 200 "$pendant"
 done
-rafale api.carlys.example /api/v1/lent 40 "$T/rafale-api"
-wait "${envois[@]}"
-verifier "40 requêtes lentes ailleurs : toutes servies (128 places)" 40 "$(grep -c '^200$' "$T/rafale-api" || true)"
+for chemin in /api/v1/lent /api/v1/auth/refresh?lent /api/v1/admin/auth/totp?lent; do
+  rafale api.carlys.example "$chemin" 40 "$T/rafale-api"
+  wait "${envois[@]}"
+  verifier "$chemin : 40 lentes, toutes servies (128 places de l'amont principal)" 40 \
+    "$(grep -c '^200$' "$T/rafale-api" || true)"
+done
 
 echo
 echo "API trop lente : un 504 à part, sans invitation à réessayer"
