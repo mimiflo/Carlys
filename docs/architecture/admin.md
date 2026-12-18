@@ -346,6 +346,8 @@ chemins de requête — animée par le trafic RÉEL de l'API. Spécification :
   contrat `trafficBatchSchema`. 401 oublie la session, 403 et 404 sont
   définitifs (« Accès refusé », « Coupé ici »), une coupure réessaie après
   1, 2, 4… 15 s ; la fin normale des deux minutes se reconnecte aussitôt.
+  Onglet caché plus de 30 s (`use-traffic.ts`) : le flux se ferme, et le
+  serveur cesse de mesurer dix secondes après ; il se rouvre au retour.
 - **Chiffres** (`app/flux/traffic-stats.ts`) : une minute glissante. Les
   comptes viennent des lots et sont exacts ; la médiane, le fil des
   dernières requêtes et les requêtes « vues » d'une tour viennent de

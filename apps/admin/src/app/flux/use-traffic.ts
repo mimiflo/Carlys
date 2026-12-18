@@ -8,6 +8,12 @@ import { TrafficStats, type TrafficSnapshot } from './traffic-stats';
 
 /** Sans requête depuis ce délai, le fil le dit. */
 const QUIET_MS = 30_000;
+/**
+ * Onglet caché depuis ce délai : le flux se ferme, et le serveur cesse de
+ * mesurer dix secondes après (personne ne regarde). Il se rouvre au retour.
+ * Un onglet oublié ne fait donc pas tourner la mesure sans fin.
+ */
+export const HIDDEN_MS = 30_000;
 
 /**
  * Le flux en direct côté page : état de la connexion, chiffres de la minute
@@ -26,16 +32,34 @@ export function useTraffic(onBatch: (batch: TrafficBatch) => void) {
     onBatch(batch);
   });
 
-  useEffect(
-    () =>
-      openTrafficStream({
+  useEffect(() => {
+    let close: (() => void) | undefined;
+    let hiding: ReturnType<typeof setTimeout> | undefined;
+    const open = () => {
+      close ??= openTrafficStream({
         token: adminToken.get,
         onExpired: adminToken.expire,
         onStatus: setStatus,
         onBatch: (batch) => received(batch),
-      }),
-    [],
-  );
+      });
+    };
+    const pause = () => {
+      close?.();
+      close = undefined;
+    };
+    const visibility = () => {
+      clearTimeout(hiding);
+      if (document.hidden) hiding = setTimeout(pause, HIDDEN_MS);
+      else open();
+    };
+    open();
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      clearTimeout(hiding);
+      pause();
+    };
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => {
