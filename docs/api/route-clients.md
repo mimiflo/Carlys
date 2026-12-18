@@ -275,6 +275,7 @@ ou la restreindre à l'orchestrateur, casserait cet indicateur.
 | `DELETE /admin/muscle-groups/{id}` | **admin** | apps/admin (back-office) |
 | `PATCH /admin/muscle-groups/{id}` | **admin** | apps/admin (back-office) |
 | `GET /admin/overview` | **admin** | apps/admin (back-office) |
+| `GET /admin/traffic/stream` | **admin** | apps/admin (back-office) : page « Flux en direct » (`src/lib/traffic-stream.ts`), flux SSE lu par `fetch` avec le jeton — ADR 0018 |
 | `POST /admin/users/search` | **admin** | apps/admin (back-office) : recherche d’un membre, terme et curseur dans le corps, jamais dans l’URL |
 | `GET /admin/users/{id}` | **admin** | apps/admin (back-office) |
 | `DELETE /admin/users/{id}/entitlements/{key}` | **admin** | apps/admin (back-office) : « Rendre la main à l'abonnement » |

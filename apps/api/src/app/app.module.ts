@@ -24,6 +24,7 @@ import { NotificationsModule } from '../modules/notifications/notifications.modu
 import { NutritionModule } from '../modules/nutrition/nutrition.module';
 import { ProgressModule } from '../modules/progress/progress.module';
 import { SubscriptionsModule } from '../modules/subscriptions/subscriptions.module';
+import { TrafficModule } from '../modules/traffic/traffic.module';
 import { UsersModule } from '../modules/users/users.module';
 import { WebhooksModule } from '../modules/webhooks/webhooks.module';
 import { WorkoutsModule } from '../modules/workout_sessions/workouts.module';
@@ -61,6 +62,7 @@ import { WorkoutTemplatesModule } from '../modules/workout_templates/workout-tem
     WebhooksModule,
     AdminModule,
     MediaModule,
+    TrafficModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
