@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { newCanvas, sharedCanvases } from './canvas';
 import { seeded } from './seeded';
 import { type Places } from './places';
-import { type TextureName } from './textures';
+import { TEXTURE_URLS, type TextureName } from './textures';
 
 export type Shader = THREE.Shader;
 type GlowMaterial = THREE.MeshBasicMaterial | THREE.LineBasicMaterial;
@@ -114,7 +114,6 @@ export function createBase(
   options: {
     portrait: boolean;
     small: boolean;
-    textureUrl: (name: TextureName) => string;
     manager: THREE.LoadingManager;
   },
 ): Ctx {
@@ -151,7 +150,7 @@ export function createBase(
     let entry = cache.get(name);
     if (entry === undefined) {
       const created = { base: new THREE.Texture(), ok: false, waiting: [] as THREE.Texture[] };
-      created.base = loader.load(options.textureUrl(name), () => {
+      created.base = loader.load(TEXTURE_URLS[name], () => {
         created.ok = true;
         for (const t of created.waiting) t.needsUpdate = true;
       });

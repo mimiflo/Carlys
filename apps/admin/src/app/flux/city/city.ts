@@ -23,7 +23,6 @@ import { createSelection } from './selection';
 import { type Beacon, buildTowers } from './towers';
 import { routeModules } from './traffic-routes';
 import { buildTrees } from './trees';
-import { type TextureName } from './textures';
 import { buildWater } from './water';
 
 export interface CityCallbacks {
@@ -42,7 +41,6 @@ export interface CityOptions extends CityCallbacks {
   ambiance: Ambiance;
   reducedMotion: boolean;
   fontFamily: string;
-  textureUrl: (name: TextureName) => string;
 }
 
 export interface City {
@@ -70,7 +68,7 @@ export function createCity(options: CityOptions): City {
     options.onProgress(100);
     shadowDirty = 2;
   };
-  const ctx = createBase(canvas, PL, { portrait, small, manager, textureUrl: options.textureUrl });
+  const ctx = createBase(canvas, PL, { portrait, small, manager });
   const mats = createMaterials(ctx);
 
   const maxLines = Math.max(1, ...data.modules.map((m) => m.lignes));

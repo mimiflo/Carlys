@@ -357,8 +357,11 @@ chemins de requête — animée par le trafic RÉEL de l'API. Spécification :
   `player.ts` rejoue chaque évènement dans la fenêtre de son lot, pont après
   pont (`traffic-routes.ts` : de l'appli ou de la console jusqu'à la Cité
   API et retour ; de l'API vers chaque service), et la tour du module qui a
-  servi la requête s'embrase à l'arrivée. Textures dans `public/flux/`
-  (JPEG, 1,3 Mo, chargées par cette page seulement).
+  servi la requête s'embrase à l'arrivée. Textures dans `city/textures/`,
+  en WebP (650 Kio ; chacune au moins aussi fidèle à son original
+  procédural que le JPEG de 1,3 Mo qu'elle remplace), référencées par
+  `new URL(…, import.meta.url)` dans `city/textures.ts` : le build leur
+  donne un nom haché, servi avec un cache d'un an `immutable`.
 - **three.js figé en 0.147** : c'est la version sur laquelle l'éclairage, le
   halo, l'eau et les façades ont été réglés (retouches de morceaux de
   shaders par `onBeforeCompile`). La monter impose de recalibrer : unités de
@@ -376,8 +379,10 @@ chemins de requête — animée par le trafic RÉEL de l'API. Spécification :
   pointeur : on vise une tour immobile.
 - **Poids** : `/flux` charge 700 Kio au premier affichage (+28 Kio sur
   `/overview` : le plan et la page) ; three.js et la ville arrivent ensuite,
-  dans un morceau à part de 543 Kio (144 Kio gzip). `bundle-weight.test.ts`
-  vérifie qu'aucune page ne l'importe statiquement.
+  dans un morceau à part de 545 Kio (145 Kio gzip), puis les textures.
+  `bundle-weight.test.ts` vérifie qu'aucune page n'importe three.js
+  statiquement, et que chaque texture reste un WebP de 160 Kio au plus
+  (700 Kio en tout), référencée par `textures.ts`.
 
 ## Poids des pages
 

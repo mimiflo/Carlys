@@ -98,7 +98,6 @@ export function FluxScene({
           ambiance: current().ambiance,
           reducedMotion: reducedMotion(),
           fontFamily: getComputedStyle(element).fontFamily,
-          textureUrl: (name) => `/flux/${name}.jpg`,
           onProgress: setProgress,
           onHover: (hit) => hovered(hit),
           onSelect: (id) => picked(id),
