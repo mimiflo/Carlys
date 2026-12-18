@@ -36,6 +36,10 @@ const envelopeSchema = trafficBatchSchema.extend({ events: z.array(z.unknown()) 
  * Relaie aux consoles ouvertes sur CET exemplaire les lots de TOUS les
  * exemplaires (Redis pub/sub). L'abonnement n'existe que tant qu'une console
  * regarde : la connexion d'écoute s'ouvre au premier flux, se ferme au dernier.
+ *
+ * Cet abonnement est AUSSI le signal « quelqu'un regarde » de tous les
+ * collecteurs (`PUBSUB NUMSUB`) : s'abonner au canal des lots hors d'un flux
+ * ouvert allumerait la mesure sur tous les exemplaires.
  */
 @Injectable()
 export class TrafficRelay implements OnModuleDestroy {
