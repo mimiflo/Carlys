@@ -1,4 +1,5 @@
 import { BadGatewayException } from '@nestjs/common';
+import { trackedFetch } from '../../../common/traffic/traffic-channel';
 
 /**
  * Le SEUL endroit du dépôt qui parle à l'API de Stripe (la vérification de
@@ -18,6 +19,8 @@ import { BadGatewayException } from '@nestjs/common';
  * suspendue aussi longtemps que la pile réseau le voulait.
  */
 const STRIPE_TIMEOUT_MS = 10_000;
+/** Les appels à Stripe se voient dans le flux en direct (ADR 0018). */
+const fetchStripe = trackedFetch('payment');
 
 export interface StripeCall {
   readonly secret: string;
@@ -30,7 +33,7 @@ export interface StripeCall {
 
 /** Un appel à l'API de Stripe, tel quel : c'est l'appelant qui lit la réponse. */
 export function stripeFetch(call: StripeCall): Promise<Response> {
-  return fetch(call.endpoint, {
+  return fetchStripe(call.endpoint, {
     method: call.method,
     headers: {
       Authorization: `Bearer ${call.secret}`,

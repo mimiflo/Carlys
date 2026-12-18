@@ -95,6 +95,9 @@ src/modules/
 ├── programs/             # plan multi-semaines, jours reliés aux modèles
 ├── progress/             # Étape 5 — records, statistiques, mesures corporelles
 ├── subscriptions/        # Étape 6 — entitlements côté serveur, Stripe web
+├── traffic/              # flux en direct de la console : collecte par
+│                         #   diagnostics_channel, lots par Redis pub/sub,
+│                         #   SSE `/admin/traffic/stream` (ADR 0018)
 ├── users/                # Étape 2 — profil et compte
 ├── webhooks/             # Étape 6 — Stripe et RevenueCat, signés et idempotents
 ├── workout_sessions/     # Étape 4 — synchronisation offline-first idempotente
@@ -297,6 +300,18 @@ schéma** au moment où le code qui les consomme arrive — jamais avant.
   `/health/ready` (PostgreSQL + Redis joignables, avec latence par
   composant) pilotent les orchestrateurs et la bascule de trafic au
   déploiement.
+- **Flux en direct** (ADR 0018, recette seulement : `LIVE_TRAFFIC_ENABLED`) :
+  les points de mesure publient sur le canal interne `carlys:trafic`
+  (`common/traffic/traffic-channel.ts`, `node:diagnostics_channel`) —
+  l'intergiciel des métriques HTTP, le client Redis partagé
+  (`instrumentRedisTraffic`, au seul point `sendCommand`), Prisma (évènements
+  `query`, demandés seulement quand le flux est allumé), et `tracked` /
+  `trackedFetch` autour des appels sortants (e-mails, Stripe, Open Food
+  Facts, workers du coach, FCM, jetons Google et Apple, S3 par un intergiciel
+  du SDK). Le module `traffic` regroupe par quart de seconde et publie dans
+  Redis ; l'exemplaire qui sert la console relaie à la page `/flux`. Motifs
+  de route, durées, statuts : jamais une donnée d'utilisateur. Coupé, aucun
+  abonné : publier ne coûte qu'un test de `hasSubscribers`.
 - **Sentry (cible)** : le suivi d'erreurs applicatif sera branché avec sa
   configuration réelle (DSN validé dans `env.schema.ts`) — aucune dépendance
   morte n'est installée en attendant.

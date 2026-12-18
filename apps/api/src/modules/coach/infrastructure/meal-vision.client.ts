@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
+import { trackedFetch } from '../../../common/traffic/traffic-channel';
 import { AppConfigService } from '../../../config/app-config.service';
 import { CoachWorkerPool } from './coach-worker-pool';
+
+/** Les appels aux workers se voient dans le flux en direct (ADR 0018). */
+const fetchLlm = trackedFetch('llm');
 
 /**
  * Le worker a REFUSÉ la photo (4xx) : la faute à l'image, pas au worker. Il
@@ -80,7 +84,7 @@ export class MealVisionClient {
     const bounded = AbortSignal.any([signal, AbortSignal.timeout(VISION_TIMEOUT_MS)]);
     try {
       const { apiKey } = this.config.coachProvider;
-      const response = await fetch(`${worker.url.replace(/\/+$/, '')}/chat/completions`, {
+      const response = await fetchLlm(`${worker.url.replace(/\/+$/, '')}/chat/completions`, {
         method: 'POST',
         signal: bounded,
         headers: {

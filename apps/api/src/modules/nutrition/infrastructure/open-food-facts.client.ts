@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { trackedFetch } from '../../../common/traffic/traffic-channel';
 import { OPEN_FOOD_FACTS_FIELDS } from '../domain/open-food-facts';
 
 const BASE_URL = 'https://world.openfoodfacts.org';
@@ -8,6 +9,8 @@ const USER_AGENT = 'Carlys/1.0 (application de fitness)';
 const TIMEOUT_MS = 5_000;
 /** Une fiche filtrée par `fields` pèse quelques Kio : au-delà, on ne lit pas. */
 const MAX_BYTES = 256 * 1024;
+/** Flux en direct (ADR 0018) : un code inconnu (404) est une réponse, pas une panne. */
+const fetchFood = trackedFetch('food', (response) => response.ok || response.status === 404);
 
 /**
  * Open Food Facts ne répond pas. [saturated] : il le DIT (429, 503), de quoi
@@ -35,7 +38,7 @@ export class OpenFoodFactsUnreadable extends Error {}
 @Injectable()
 export class OpenFoodFactsClient {
   async product(barcode: string): Promise<unknown> {
-    const response = await fetch(
+    const response = await fetchFood(
       `${BASE_URL}/api/v2/product/${barcode}?fields=${OPEN_FOOD_FACTS_FIELDS}`,
       {
         headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
