@@ -60,6 +60,14 @@ sont pas du trafic.
 5. **Flux de deux minutes** : la connexion se ferme d'elle-même et le
    navigateur se reconnecte avec le jeton du moment. Une session révoquée ou
    expirée ne garde donc pas le flux plus de deux minutes.
+6. **On ne mesure que ce qu'on regarde** (demande du propriétaire, 18
+   décembre 2026, pour pouvoir l'allumer un jour en production). Allumé, un
+   exemplaire ne mesure rien tant qu'aucune console n'est ouverte : il demande
+   seulement à Redis, toutes les deux secondes, si quelqu'un regarde. Une
+   console s'ouvre : la mesure démarre en deux secondes au plus, sur tous les
+   exemplaires. La dernière se ferme : elle s'arrête dix secondes après. Un
+   onglet caché plus de trente secondes ferme son flux (et le rouvre au
+   retour) : un onglet oublié ne fait pas tourner la mesure sans fin.
 
 ## Contrat
 
@@ -82,6 +90,8 @@ ouverts sur l'exemplaire).
   deux secondes, sur le bon pont, avec la bonne couleur de réponse.
 - Le flux n'expose aucune donnée personnelle (tests du collecteur).
 - Désactivé, l'API ne s'abonne à aucun canal (test).
+- Allumé, personne ne regarde : aucun point de mesure ne travaille (tests
+  unitaire et e2e) ; la base n'y perd rien de mesurable.
 - La page couvre chargement, hors-ligne/reconnexion, désactivé, refusé, vide
   (« aucune requête depuis 30 s »), et la réduction d'animations (la ville
   ne bouge plus, le fil reste).
