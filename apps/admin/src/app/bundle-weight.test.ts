@@ -159,3 +159,32 @@ describe('three.js ne pèse que sur la page Flux en direct, et à part', () => {
     expect(packagesReachedFrom(join(srcRoot, 'app/flux/city/city.ts')).has('three')).toBe(true);
   });
 });
+
+describe('les textures de la ville restent légères, et le navigateur les garde', () => {
+  const dir = join(srcRoot, 'app/flux/city/textures');
+  const files = globSync('*', { cwd: dir });
+  const kio = (bytes: number) => Math.round(bytes / 1024);
+
+  it.each(files)('%s est un WebP de 160 Kio au plus', (file) => {
+    const bytes = readFileSync(join(dir, file));
+    expect(file).toMatch(/\.webp$/);
+    expect(bytes.subarray(0, 4).toString('latin1') + bytes.subarray(8, 12).toString('latin1')).toBe(
+      'RIFFWEBP',
+    );
+    expect(kio(bytes.length)).toBeLessThanOrEqual(160);
+  });
+
+  it('700 Kio au plus en tout', () => {
+    const total = files.reduce((sum, file) => sum + statSync(join(dir, file)).size, 0);
+    expect(kio(total)).toBeLessThanOrEqual(700);
+  });
+
+  it('chacune est référencée par textures.ts (nom haché, cache immuable), aucune n’est oubliée', () => {
+    const referenced = [
+      ...readFileSync(join(srcRoot, 'app/flux/city/textures.ts'), 'utf8').matchAll(
+        /new URL\('\.\/textures\/([^']+)'/g,
+      ),
+    ].map((match) => match[1]);
+    expect(referenced.sort()).toEqual([...files].sort());
+  });
+});
