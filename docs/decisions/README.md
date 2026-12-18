@@ -57,7 +57,7 @@ vers l'ADR qui la remplace).
 | [0015](0015-scan-assiette-modele-de-vision.md) | Scan d'assiette : le modèle de vision reconnaît, la base CIQUAL calcule | Acceptée — 2026-10 |
 | [0016](0016-energie-calculee-aliments-ciqual.md) | L'énergie des aliments CIQUAL qui n'en publient pas, calculée depuis leurs macros | Acceptée — 2026-10 |
 | [0017](0017-configuration-versionnee.md) | La configuration du serveur versionnée, le `.env` réduit aux secrets | Acceptée — 2026-10 |
-| [0018](0018-flux-en-direct.md) | Flux en direct : la ville de l'admin écoute l'API | Proposée — 2026-12 |
+| [0018](0018-flux-en-direct.md) | Flux en direct : la ville de l'admin écoute l'API | Acceptée — 2026-12 |
 
 ## Ajouter un ADR
 

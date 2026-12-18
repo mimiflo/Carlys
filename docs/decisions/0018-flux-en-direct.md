@@ -2,7 +2,9 @@
 
 ## Statut
 
-Proposée — 2026-12 (passe en `Acceptée` à la fusion de la PR).
+Acceptée — 2026-12-18, à la demande du propriétaire (« la relier directement
+au site du staging admin, et que les flux soient en direct avec ce qui passe
+dans l'appli »).
 
 ## Contexte
 
