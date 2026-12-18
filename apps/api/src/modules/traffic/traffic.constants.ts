@@ -8,6 +8,20 @@ export const TRAFFIC_REDIS_CHANNEL = 'carlys:trafic:lots';
 /** Une fenêtre par quart de seconde : assez vif pour la ville, assez rare pour Redis. */
 export const TRAFFIC_BATCH_MS = 250;
 /**
+ * Chaque exemplaire demande toutes les deux secondes si une console regarde
+ * (`PUBSUB NUMSUB` sur le canal des lots, auquel le relais n'est abonné que
+ * dans ce cas) : une commande minuscule, et rien d'autre tant que personne
+ * ne regarde. Une console ouverte voit donc le trafic de tous les
+ * exemplaires au bout de deux secondes au plus.
+ */
+export const TRAFFIC_WATCH_POLL_MS = 2_000;
+/**
+ * La mesure s'arrête quand plus personne ne regarde depuis dix secondes :
+ * assez pour enjamber la reconnexion de la console toutes les deux minutes
+ * sans s'arrêter puis repartir.
+ */
+export const TRAFFIC_WATCH_GRACE_MS = 10_000;
+/**
  * Durée de vie d'un flux. À son terme la connexion se ferme et la console se
  * reconnecte avec son jeton du moment : les gardes ne jouent qu'à
  * l'ouverture, une session révoquée ne garde donc pas le flux plus de deux
