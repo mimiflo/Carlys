@@ -13,6 +13,7 @@ export * from './programs';
 export * from './progress';
 export * from './subscriptions';
 export * from './text';
+export * from './traffic';
 export * from './users';
 export * from './workout-templates';
 export * from './workouts';
