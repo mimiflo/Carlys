@@ -27,6 +27,12 @@ export const ADMIN_PERMISSIONS = [
   'audit:read',
   /** Lire et résoudre les signalements de la communauté. */
   'community:moderate',
+  /**
+   * Voir le flux en direct des requêtes (ADR 0018) : des motifs de route et
+   * des durées, jamais une donnée d'utilisateur — mais la forme du trafic
+   * reste une information d'exploitation : super-administrateur seulement.
+   */
+  'traffic:read',
 ] as const;
 
 export const adminPermissionSchema = z.enum(ADMIN_PERMISSIONS);
