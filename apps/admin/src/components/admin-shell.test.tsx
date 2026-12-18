@@ -100,7 +100,7 @@ describe('AdminShell', () => {
     expect(screen.queryByRole('link', { name: 'Journal d’audit' })).not.toBeInTheDocument();
   });
 
-  it('montre les sept entrées à qui a toutes les permissions', () => {
+  it('montre les huit entrées à qui a toutes les permissions', () => {
     adminToken.set('jeton-admin');
     adminPermissions.set(SUPER_ADMIN);
 
@@ -108,6 +108,7 @@ describe('AdminShell', () => {
 
     expect(liens()).toEqual([
       'Vue d’ensemble',
+      'Flux en direct',
       'Utilisateurs',
       'Signalements',
       'Exercices',
