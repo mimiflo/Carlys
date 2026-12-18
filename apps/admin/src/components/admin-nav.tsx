@@ -7,6 +7,7 @@ import {
   FlagIcon,
   ImageIcon,
   OverviewIcon,
+  PulseIcon,
   ScrollIcon,
   TagIcon,
   UsersIcon,
@@ -34,6 +35,7 @@ export const NAV_ITEMS: ReadonlyArray<{
   icon: ComponentType<SVGProps<SVGSVGElement>>;
 }> = [
   { href: '/overview', label: 'Vue d’ensemble', permission: 'user:read', icon: OverviewIcon },
+  { href: '/flux', label: 'Flux en direct', permission: 'traffic:read', icon: PulseIcon },
   { href: '/users', label: 'Utilisateurs', permission: 'user:read', icon: UsersIcon },
   { href: '/reports', label: 'Signalements', permission: 'community:moderate', icon: FlagIcon },
   { href: '/exercises', label: 'Exercices', permission: 'exercise:read', icon: DumbbellIcon },

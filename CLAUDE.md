@@ -109,6 +109,12 @@ MÊME lien après un chantier qui ajoute, supprime ou recâble des modules, ou
 quand le propriétaire demande la carte. Les imports Dart y sont relus dans les
 sources : le graphe ne les résout pas (ci-dessous).
 
+**La ville du « Flux en direct »** (page `/flux` de l'admin, ADR 0018) tire
+ses tours du même calcul : `python3 scripts/ville_du_code.py` écrit
+`apps/admin/src/app/flux/city/ville.json`, VERSIONNÉ (la console ne dépend
+pas de graphify). À rejouer dans le même commit que tout chantier qui ajoute,
+supprime ou renomme des modules ou des routes de contrôleur.
+
 **Le graphe est dense côté TypeScript, plat côté Dart.** Mesuré le 16 septembre
 2026 sur `graphify-out/graph.json` (13 014 nœuds, 21 035 arêtes) :
 

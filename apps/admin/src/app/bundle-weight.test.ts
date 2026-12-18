@@ -137,3 +137,25 @@ describe('les pages publiques ne chargent ni Zod classique ni les contrats', () 
     expect(reached.has('@carlys/api-contracts')).toBe(true);
   });
 });
+
+describe('three.js ne pèse que sur la page Flux en direct, et à part', () => {
+  const pages = globSync('**/{page,layout}.tsx', { cwd: join(srcRoot, 'app') }).map((path) =>
+    join(srcRoot, 'app', path),
+  );
+
+  it.each(pages.map((entry) => [entry.slice(srcRoot.length + 1), entry]))(
+    '%s ne l’importe pas statiquement',
+    (_name, entry) => {
+      const three = [...packagesReachedFrom(entry).keys()].filter(
+        (specifier) => specifier === 'three' || specifier.startsWith('three/'),
+      );
+      expect(three).toEqual([]);
+    },
+  );
+
+  it('la ville se charge par un import dynamique, et le balai y voit bien three', () => {
+    const scene = readFileSync(join(srcRoot, 'app/flux/flux-scene.tsx'), 'utf8');
+    expect(scene).toMatch(/import\('\.\/city\/city'\)/);
+    expect(packagesReachedFrom(join(srcRoot, 'app/flux/city/city.ts')).has('three')).toBe(true);
+  });
+});

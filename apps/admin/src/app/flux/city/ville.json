@@ -1,0 +1,2340 @@
+{
+  "modules": [
+    {
+      "id": "admin:(public)",
+      "appli": "admin",
+      "nom": "(public)",
+      "lignes": 383,
+      "fichiers": 9
+    },
+    {
+      "id": "admin:accueil",
+      "appli": "admin",
+      "nom": "accueil",
+      "lignes": 109,
+      "fichiers": 3
+    },
+    {
+      "id": "admin:audit",
+      "appli": "admin",
+      "nom": "audit",
+      "lignes": 96,
+      "fichiers": 1
+    },
+    {
+      "id": "admin:categories",
+      "appli": "admin",
+      "nom": "categories",
+      "lignes": 137,
+      "fichiers": 1
+    },
+    {
+      "id": "admin:components",
+      "appli": "admin",
+      "nom": "components",
+      "lignes": 3550,
+      "fichiers": 38
+    },
+    {
+      "id": "admin:exercises",
+      "appli": "admin",
+      "nom": "exercises",
+      "lignes": 173,
+      "fichiers": 1
+    },
+    {
+      "id": "admin:flux",
+      "appli": "admin",
+      "nom": "flux",
+      "lignes": 5315,
+      "fichiers": 40
+    },
+    {
+      "id": "admin:lib",
+      "appli": "admin",
+      "nom": "lib",
+      "lignes": 1526,
+      "fichiers": 18
+    },
+    {
+      "id": "admin:login",
+      "appli": "admin",
+      "nom": "login",
+      "lignes": 178,
+      "fichiers": 1
+    },
+    {
+      "id": "admin:media",
+      "appli": "admin",
+      "nom": "media",
+      "lignes": 164,
+      "fichiers": 1
+    },
+    {
+      "id": "admin:overview",
+      "appli": "admin",
+      "nom": "overview",
+      "lignes": 149,
+      "fichiers": 1
+    },
+    {
+      "id": "admin:reports",
+      "appli": "admin",
+      "nom": "reports",
+      "lignes": 187,
+      "fichiers": 1
+    },
+    {
+      "id": "admin:users",
+      "appli": "admin",
+      "nom": "users",
+      "lignes": 278,
+      "fichiers": 2
+    },
+    {
+      "id": "api:admin",
+      "appli": "api",
+      "nom": "admin",
+      "lignes": 2632,
+      "fichiers": 27
+    },
+    {
+      "id": "api:app",
+      "appli": "api",
+      "nom": "app",
+      "lignes": 273,
+      "fichiers": 3
+    },
+    {
+      "id": "api:audit",
+      "appli": "api",
+      "nom": "audit",
+      "lignes": 141,
+      "fichiers": 2
+    },
+    {
+      "id": "api:auth",
+      "appli": "api",
+      "nom": "auth",
+      "lignes": 2213,
+      "fichiers": 21
+    },
+    {
+      "id": "api:cli",
+      "appli": "api",
+      "nom": "cli",
+      "lignes": 1710,
+      "fichiers": 10
+    },
+    {
+      "id": "api:coach",
+      "appli": "api",
+      "nom": "coach",
+      "lignes": 8357,
+      "fichiers": 58
+    },
+    {
+      "id": "api:common",
+      "appli": "api",
+      "nom": "common",
+      "lignes": 1976,
+      "fichiers": 36
+    },
+    {
+      "id": "api:community",
+      "appli": "api",
+      "nom": "community",
+      "lignes": 5439,
+      "fichiers": 32
+    },
+    {
+      "id": "api:config",
+      "appli": "api",
+      "nom": "config",
+      "lignes": 1011,
+      "fichiers": 6
+    },
+    {
+      "id": "api:database",
+      "appli": "api",
+      "nom": "database",
+      "lignes": 87,
+      "fichiers": 3
+    },
+    {
+      "id": "api:démarrage",
+      "appli": "api",
+      "nom": "démarrage",
+      "lignes": 50,
+      "fichiers": 1
+    },
+    {
+      "id": "api:exercises",
+      "appli": "api",
+      "nom": "exercises",
+      "lignes": 3970,
+      "fichiers": 9
+    },
+    {
+      "id": "api:health",
+      "appli": "api",
+      "nom": "health",
+      "lignes": 183,
+      "fichiers": 6
+    },
+    {
+      "id": "api:infrastructure",
+      "appli": "api",
+      "nom": "infrastructure",
+      "lignes": 1443,
+      "fichiers": 20
+    },
+    {
+      "id": "api:media",
+      "appli": "api",
+      "nom": "media",
+      "lignes": 962,
+      "fichiers": 8
+    },
+    {
+      "id": "api:metrics",
+      "appli": "api",
+      "nom": "metrics",
+      "lignes": 422,
+      "fichiers": 8
+    },
+    {
+      "id": "api:notifications",
+      "appli": "api",
+      "nom": "notifications",
+      "lignes": 480,
+      "fichiers": 9
+    },
+    {
+      "id": "api:nutrition",
+      "appli": "api",
+      "nom": "nutrition",
+      "lignes": 4574,
+      "fichiers": 44
+    },
+    {
+      "id": "api:programs",
+      "appli": "api",
+      "nom": "programs",
+      "lignes": 4191,
+      "fichiers": 26
+    },
+    {
+      "id": "api:progress",
+      "appli": "api",
+      "nom": "progress",
+      "lignes": 1840,
+      "fichiers": 14
+    },
+    {
+      "id": "api:subscriptions",
+      "appli": "api",
+      "nom": "subscriptions",
+      "lignes": 1411,
+      "fichiers": 13
+    },
+    {
+      "id": "api:traffic",
+      "appli": "api",
+      "nom": "traffic",
+      "lignes": 420,
+      "fichiers": 6
+    },
+    {
+      "id": "api:users",
+      "appli": "api",
+      "nom": "users",
+      "lignes": 1091,
+      "fichiers": 9
+    },
+    {
+      "id": "api:webhooks",
+      "appli": "api",
+      "nom": "webhooks",
+      "lignes": 571,
+      "fichiers": 7
+    },
+    {
+      "id": "api:workout_sessions",
+      "appli": "api",
+      "nom": "workout_sessions",
+      "lignes": 1624,
+      "fichiers": 11
+    },
+    {
+      "id": "api:workout_templates",
+      "appli": "api",
+      "nom": "workout_templates",
+      "lignes": 777,
+      "fichiers": 6
+    },
+    {
+      "id": "mobile:academy",
+      "appli": "mobile",
+      "nom": "academy",
+      "lignes": 3391,
+      "fichiers": 27
+    },
+    {
+      "id": "mobile:app",
+      "appli": "mobile",
+      "nom": "app",
+      "lignes": 1273,
+      "fichiers": 9
+    },
+    {
+      "id": "mobile:authentication",
+      "appli": "mobile",
+      "nom": "authentication",
+      "lignes": 4263,
+      "fichiers": 41
+    },
+    {
+      "id": "mobile:carlys_profile",
+      "appli": "mobile",
+      "nom": "carlys_profile",
+      "lignes": 634,
+      "fichiers": 9
+    },
+    {
+      "id": "mobile:coaching",
+      "appli": "mobile",
+      "nom": "coaching",
+      "lignes": 5587,
+      "fichiers": 46
+    },
+    {
+      "id": "mobile:community",
+      "appli": "mobile",
+      "nom": "community",
+      "lignes": 7219,
+      "fichiers": 60
+    },
+    {
+      "id": "mobile:core",
+      "appli": "mobile",
+      "nom": "core",
+      "lignes": 4864,
+      "fichiers": 42
+    },
+    {
+      "id": "mobile:dashboard",
+      "appli": "mobile",
+      "nom": "dashboard",
+      "lignes": 4200,
+      "fichiers": 33
+    },
+    {
+      "id": "mobile:design_system",
+      "appli": "mobile",
+      "nom": "design_system",
+      "lignes": 11559,
+      "fichiers": 83
+    },
+    {
+      "id": "mobile:démarrage",
+      "appli": "mobile",
+      "nom": "démarrage",
+      "lignes": 3,
+      "fichiers": 1
+    },
+    {
+      "id": "mobile:exercises",
+      "appli": "mobile",
+      "nom": "exercises",
+      "lignes": 2683,
+      "fichiers": 23
+    },
+    {
+      "id": "mobile:health",
+      "appli": "mobile",
+      "nom": "health",
+      "lignes": 954,
+      "fichiers": 11
+    },
+    {
+      "id": "mobile:mentor",
+      "appli": "mobile",
+      "nom": "mentor",
+      "lignes": 2588,
+      "fichiers": 27
+    },
+    {
+      "id": "mobile:notifications",
+      "appli": "mobile",
+      "nom": "notifications",
+      "lignes": 721,
+      "fichiers": 8
+    },
+    {
+      "id": "mobile:nutrition",
+      "appli": "mobile",
+      "nom": "nutrition",
+      "lignes": 10306,
+      "fichiers": 99
+    },
+    {
+      "id": "mobile:onboarding",
+      "appli": "mobile",
+      "nom": "onboarding",
+      "lignes": 2985,
+      "fichiers": 26
+    },
+    {
+      "id": "mobile:profile",
+      "appli": "mobile",
+      "nom": "profile",
+      "lignes": 1755,
+      "fichiers": 16
+    },
+    {
+      "id": "mobile:progress",
+      "appli": "mobile",
+      "nom": "progress",
+      "lignes": 4660,
+      "fichiers": 34
+    },
+    {
+      "id": "mobile:progression",
+      "appli": "mobile",
+      "nom": "progression",
+      "lignes": 4586,
+      "fichiers": 34
+    },
+    {
+      "id": "mobile:settings",
+      "appli": "mobile",
+      "nom": "settings",
+      "lignes": 177,
+      "fichiers": 3
+    },
+    {
+      "id": "mobile:shared",
+      "appli": "mobile",
+      "nom": "shared",
+      "lignes": 588,
+      "fichiers": 4
+    },
+    {
+      "id": "mobile:subscription",
+      "appli": "mobile",
+      "nom": "subscription",
+      "lignes": 1730,
+      "fichiers": 15
+    },
+    {
+      "id": "mobile:training",
+      "appli": "mobile",
+      "nom": "training",
+      "lignes": 473,
+      "fichiers": 3
+    },
+    {
+      "id": "mobile:workout_history",
+      "appli": "mobile",
+      "nom": "workout_history",
+      "lignes": 2254,
+      "fichiers": 19
+    },
+    {
+      "id": "mobile:workout_program",
+      "appli": "mobile",
+      "nom": "workout_program",
+      "lignes": 4790,
+      "fichiers": 45
+    },
+    {
+      "id": "mobile:workout_session",
+      "appli": "mobile",
+      "nom": "workout_session",
+      "lignes": 5401,
+      "fichiers": 41
+    },
+    {
+      "id": "mobile:workout_template",
+      "appli": "mobile",
+      "nom": "workout_template",
+      "lignes": 4221,
+      "fichiers": 26
+    },
+    {
+      "id": "paquets:api-contracts",
+      "appli": "paquets",
+      "nom": "api-contracts",
+      "lignes": 2826,
+      "fichiers": 21
+    },
+    {
+      "id": "paquets:shared-config",
+      "appli": "paquets",
+      "nom": "shared-config",
+      "lignes": 24,
+      "fichiers": 1
+    }
+  ],
+  "liens": [
+    {
+      "de": "admin:(public)",
+      "vers": "admin:components",
+      "imports": 13
+    },
+    {
+      "de": "admin:(public)",
+      "vers": "admin:lib",
+      "imports": 5
+    },
+    {
+      "de": "admin:(public)",
+      "vers": "paquets:api-contracts",
+      "imports": 1
+    },
+    {
+      "de": "admin:accueil",
+      "vers": "admin:components",
+      "imports": 3
+    },
+    {
+      "de": "admin:audit",
+      "vers": "admin:components",
+      "imports": 6
+    },
+    {
+      "de": "admin:audit",
+      "vers": "admin:lib",
+      "imports": 3
+    },
+    {
+      "de": "admin:categories",
+      "vers": "admin:components",
+      "imports": 5
+    },
+    {
+      "de": "admin:categories",
+      "vers": "admin:lib",
+      "imports": 3
+    },
+    {
+      "de": "admin:categories",
+      "vers": "paquets:api-contracts",
+      "imports": 2
+    },
+    {
+      "de": "admin:components",
+      "vers": "admin:lib",
+      "imports": 43
+    },
+    {
+      "de": "admin:components",
+      "vers": "paquets:api-contracts",
+      "imports": 34
+    },
+    {
+      "de": "admin:exercises",
+      "vers": "admin:components",
+      "imports": 8
+    },
+    {
+      "de": "admin:exercises",
+      "vers": "admin:lib",
+      "imports": 3
+    },
+    {
+      "de": "admin:exercises",
+      "vers": "paquets:api-contracts",
+      "imports": 2
+    },
+    {
+      "de": "admin:flux",
+      "vers": "admin:components",
+      "imports": 7
+    },
+    {
+      "de": "admin:flux",
+      "vers": "admin:lib",
+      "imports": 4
+    },
+    {
+      "de": "admin:flux",
+      "vers": "paquets:api-contracts",
+      "imports": 12
+    },
+    {
+      "de": "admin:lib",
+      "vers": "paquets:api-contracts",
+      "imports": 23
+    },
+    {
+      "de": "admin:login",
+      "vers": "admin:components",
+      "imports": 4
+    },
+    {
+      "de": "admin:login",
+      "vers": "admin:lib",
+      "imports": 3
+    },
+    {
+      "de": "admin:login",
+      "vers": "paquets:api-contracts",
+      "imports": 2
+    },
+    {
+      "de": "admin:media",
+      "vers": "admin:components",
+      "imports": 8
+    },
+    {
+      "de": "admin:media",
+      "vers": "admin:lib",
+      "imports": 4
+    },
+    {
+      "de": "admin:media",
+      "vers": "paquets:api-contracts",
+      "imports": 2
+    },
+    {
+      "de": "admin:overview",
+      "vers": "admin:components",
+      "imports": 9
+    },
+    {
+      "de": "admin:overview",
+      "vers": "admin:lib",
+      "imports": 2
+    },
+    {
+      "de": "admin:reports",
+      "vers": "admin:components",
+      "imports": 11
+    },
+    {
+      "de": "admin:reports",
+      "vers": "admin:lib",
+      "imports": 3
+    },
+    {
+      "de": "admin:reports",
+      "vers": "paquets:api-contracts",
+      "imports": 2
+    },
+    {
+      "de": "admin:users",
+      "vers": "admin:components",
+      "imports": 16
+    },
+    {
+      "de": "admin:users",
+      "vers": "admin:lib",
+      "imports": 9
+    },
+    {
+      "de": "api:admin",
+      "vers": "api:audit",
+      "imports": 7
+    },
+    {
+      "de": "api:admin",
+      "vers": "api:auth",
+      "imports": 3
+    },
+    {
+      "de": "api:admin",
+      "vers": "api:common",
+      "imports": 22
+    },
+    {
+      "de": "api:admin",
+      "vers": "api:config",
+      "imports": 5
+    },
+    {
+      "de": "api:admin",
+      "vers": "api:database",
+      "imports": 3
+    },
+    {
+      "de": "api:admin",
+      "vers": "api:exercises",
+      "imports": 3
+    },
+    {
+      "de": "api:admin",
+      "vers": "api:infrastructure",
+      "imports": 1
+    },
+    {
+      "de": "api:admin",
+      "vers": "api:subscriptions",
+      "imports": 4
+    },
+    {
+      "de": "api:app",
+      "vers": "api:admin",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:audit",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:auth",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:coach",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:common",
+      "imports": 5
+    },
+    {
+      "de": "api:app",
+      "vers": "api:community",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:config",
+      "imports": 3
+    },
+    {
+      "de": "api:app",
+      "vers": "api:database",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:exercises",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:health",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:infrastructure",
+      "imports": 3
+    },
+    {
+      "de": "api:app",
+      "vers": "api:media",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:metrics",
+      "imports": 2
+    },
+    {
+      "de": "api:app",
+      "vers": "api:notifications",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:nutrition",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:programs",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:progress",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:subscriptions",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:traffic",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:users",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:webhooks",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:workout_sessions",
+      "imports": 1
+    },
+    {
+      "de": "api:app",
+      "vers": "api:workout_templates",
+      "imports": 1
+    },
+    {
+      "de": "api:audit",
+      "vers": "api:common",
+      "imports": 1
+    },
+    {
+      "de": "api:audit",
+      "vers": "api:database",
+      "imports": 1
+    },
+    {
+      "de": "api:auth",
+      "vers": "api:audit",
+      "imports": 5
+    },
+    {
+      "de": "api:auth",
+      "vers": "api:common",
+      "imports": 20
+    },
+    {
+      "de": "api:auth",
+      "vers": "api:community",
+      "imports": 2
+    },
+    {
+      "de": "api:auth",
+      "vers": "api:config",
+      "imports": 7
+    },
+    {
+      "de": "api:auth",
+      "vers": "api:database",
+      "imports": 4
+    },
+    {
+      "de": "api:auth",
+      "vers": "api:infrastructure",
+      "imports": 5
+    },
+    {
+      "de": "api:auth",
+      "vers": "api:nutrition",
+      "imports": 2
+    },
+    {
+      "de": "api:auth",
+      "vers": "api:subscriptions",
+      "imports": 2
+    },
+    {
+      "de": "api:auth",
+      "vers": "api:users",
+      "imports": 6
+    },
+    {
+      "de": "api:cli",
+      "vers": "api:admin",
+      "imports": 3
+    },
+    {
+      "de": "api:cli",
+      "vers": "api:app",
+      "imports": 1
+    },
+    {
+      "de": "api:cli",
+      "vers": "api:audit",
+      "imports": 1
+    },
+    {
+      "de": "api:cli",
+      "vers": "api:auth",
+      "imports": 3
+    },
+    {
+      "de": "api:cli",
+      "vers": "api:config",
+      "imports": 14
+    },
+    {
+      "de": "api:cli",
+      "vers": "api:exercises",
+      "imports": 2
+    },
+    {
+      "de": "api:cli",
+      "vers": "api:infrastructure",
+      "imports": 5
+    },
+    {
+      "de": "api:cli",
+      "vers": "api:media",
+      "imports": 2
+    },
+    {
+      "de": "api:cli",
+      "vers": "api:nutrition",
+      "imports": 4
+    },
+    {
+      "de": "api:cli",
+      "vers": "api:subscriptions",
+      "imports": 2
+    },
+    {
+      "de": "api:cli",
+      "vers": "api:users",
+      "imports": 3
+    },
+    {
+      "de": "api:coach",
+      "vers": "api:common",
+      "imports": 19
+    },
+    {
+      "de": "api:coach",
+      "vers": "api:config",
+      "imports": 13
+    },
+    {
+      "de": "api:coach",
+      "vers": "api:database",
+      "imports": 2
+    },
+    {
+      "de": "api:coach",
+      "vers": "api:exercises",
+      "imports": 2
+    },
+    {
+      "de": "api:coach",
+      "vers": "api:infrastructure",
+      "imports": 6
+    },
+    {
+      "de": "api:coach",
+      "vers": "api:media",
+      "imports": 1
+    },
+    {
+      "de": "api:coach",
+      "vers": "api:metrics",
+      "imports": 4
+    },
+    {
+      "de": "api:coach",
+      "vers": "api:nutrition",
+      "imports": 7
+    },
+    {
+      "de": "api:coach",
+      "vers": "api:programs",
+      "imports": 4
+    },
+    {
+      "de": "api:coach",
+      "vers": "api:progress",
+      "imports": 3
+    },
+    {
+      "de": "api:coach",
+      "vers": "api:subscriptions",
+      "imports": 2
+    },
+    {
+      "de": "api:coach",
+      "vers": "api:users",
+      "imports": 3
+    },
+    {
+      "de": "api:coach",
+      "vers": "api:workout_sessions",
+      "imports": 2
+    },
+    {
+      "de": "api:coach",
+      "vers": "api:workout_templates",
+      "imports": 3
+    },
+    {
+      "de": "api:common",
+      "vers": "api:config",
+      "imports": 1
+    },
+    {
+      "de": "api:common",
+      "vers": "api:database",
+      "imports": 1
+    },
+    {
+      "de": "api:common",
+      "vers": "api:infrastructure",
+      "imports": 1
+    },
+    {
+      "de": "api:community",
+      "vers": "api:admin",
+      "imports": 7
+    },
+    {
+      "de": "api:community",
+      "vers": "api:audit",
+      "imports": 3
+    },
+    {
+      "de": "api:community",
+      "vers": "api:common",
+      "imports": 24
+    },
+    {
+      "de": "api:community",
+      "vers": "api:database",
+      "imports": 9
+    },
+    {
+      "de": "api:community",
+      "vers": "api:infrastructure",
+      "imports": 1
+    },
+    {
+      "de": "api:community",
+      "vers": "api:notifications",
+      "imports": 3
+    },
+    {
+      "de": "api:community",
+      "vers": "api:users",
+      "imports": 1
+    },
+    {
+      "de": "api:config",
+      "vers": "api:users",
+      "imports": 1
+    },
+    {
+      "de": "api:database",
+      "vers": "api:common",
+      "imports": 1
+    },
+    {
+      "de": "api:database",
+      "vers": "api:config",
+      "imports": 1
+    },
+    {
+      "de": "api:démarrage",
+      "vers": "api:app",
+      "imports": 2
+    },
+    {
+      "de": "api:démarrage",
+      "vers": "api:config",
+      "imports": 1
+    },
+    {
+      "de": "api:exercises",
+      "vers": "api:common",
+      "imports": 5
+    },
+    {
+      "de": "api:exercises",
+      "vers": "api:config",
+      "imports": 1
+    },
+    {
+      "de": "api:exercises",
+      "vers": "api:database",
+      "imports": 1
+    },
+    {
+      "de": "api:exercises",
+      "vers": "api:infrastructure",
+      "imports": 1
+    },
+    {
+      "de": "api:exercises",
+      "vers": "api:subscriptions",
+      "imports": 2
+    },
+    {
+      "de": "api:health",
+      "vers": "api:common",
+      "imports": 2
+    },
+    {
+      "de": "api:health",
+      "vers": "api:database",
+      "imports": 1
+    },
+    {
+      "de": "api:health",
+      "vers": "api:infrastructure",
+      "imports": 1
+    },
+    {
+      "de": "api:infrastructure",
+      "vers": "api:common",
+      "imports": 6
+    },
+    {
+      "de": "api:infrastructure",
+      "vers": "api:config",
+      "imports": 7
+    },
+    {
+      "de": "api:media",
+      "vers": "api:admin",
+      "imports": 5
+    },
+    {
+      "de": "api:media",
+      "vers": "api:audit",
+      "imports": 1
+    },
+    {
+      "de": "api:media",
+      "vers": "api:common",
+      "imports": 5
+    },
+    {
+      "de": "api:media",
+      "vers": "api:config",
+      "imports": 1
+    },
+    {
+      "de": "api:media",
+      "vers": "api:database",
+      "imports": 1
+    },
+    {
+      "de": "api:media",
+      "vers": "api:exercises",
+      "imports": 2
+    },
+    {
+      "de": "api:media",
+      "vers": "api:infrastructure",
+      "imports": 2
+    },
+    {
+      "de": "api:metrics",
+      "vers": "api:common",
+      "imports": 5
+    },
+    {
+      "de": "api:metrics",
+      "vers": "api:config",
+      "imports": 1
+    },
+    {
+      "de": "api:metrics",
+      "vers": "api:infrastructure",
+      "imports": 2
+    },
+    {
+      "de": "api:notifications",
+      "vers": "api:common",
+      "imports": 3
+    },
+    {
+      "de": "api:notifications",
+      "vers": "api:config",
+      "imports": 1
+    },
+    {
+      "de": "api:notifications",
+      "vers": "api:database",
+      "imports": 2
+    },
+    {
+      "de": "api:nutrition",
+      "vers": "api:common",
+      "imports": 22
+    },
+    {
+      "de": "api:nutrition",
+      "vers": "api:database",
+      "imports": 4
+    },
+    {
+      "de": "api:nutrition",
+      "vers": "api:infrastructure",
+      "imports": 4
+    },
+    {
+      "de": "api:programs",
+      "vers": "api:common",
+      "imports": 14
+    },
+    {
+      "de": "api:programs",
+      "vers": "api:database",
+      "imports": 2
+    },
+    {
+      "de": "api:programs",
+      "vers": "api:subscriptions",
+      "imports": 3
+    },
+    {
+      "de": "api:programs",
+      "vers": "api:users",
+      "imports": 2
+    },
+    {
+      "de": "api:progress",
+      "vers": "api:common",
+      "imports": 6
+    },
+    {
+      "de": "api:progress",
+      "vers": "api:database",
+      "imports": 2
+    },
+    {
+      "de": "api:subscriptions",
+      "vers": "api:common",
+      "imports": 4
+    },
+    {
+      "de": "api:subscriptions",
+      "vers": "api:config",
+      "imports": 5
+    },
+    {
+      "de": "api:subscriptions",
+      "vers": "api:database",
+      "imports": 1
+    },
+    {
+      "de": "api:traffic",
+      "vers": "api:admin",
+      "imports": 3
+    },
+    {
+      "de": "api:traffic",
+      "vers": "api:common",
+      "imports": 3
+    },
+    {
+      "de": "api:traffic",
+      "vers": "api:config",
+      "imports": 2
+    },
+    {
+      "de": "api:traffic",
+      "vers": "api:infrastructure",
+      "imports": 2
+    },
+    {
+      "de": "api:users",
+      "vers": "api:auth",
+      "imports": 1
+    },
+    {
+      "de": "api:users",
+      "vers": "api:common",
+      "imports": 4
+    },
+    {
+      "de": "api:users",
+      "vers": "api:database",
+      "imports": 1
+    },
+    {
+      "de": "api:users",
+      "vers": "api:infrastructure",
+      "imports": 1
+    },
+    {
+      "de": "api:users",
+      "vers": "api:nutrition",
+      "imports": 1
+    },
+    {
+      "de": "api:webhooks",
+      "vers": "api:common",
+      "imports": 1
+    },
+    {
+      "de": "api:webhooks",
+      "vers": "api:config",
+      "imports": 1
+    },
+    {
+      "de": "api:webhooks",
+      "vers": "api:subscriptions",
+      "imports": 4
+    },
+    {
+      "de": "api:webhooks",
+      "vers": "api:users",
+      "imports": 2
+    },
+    {
+      "de": "api:workout_sessions",
+      "vers": "api:common",
+      "imports": 9
+    },
+    {
+      "de": "api:workout_sessions",
+      "vers": "api:community",
+      "imports": 4
+    },
+    {
+      "de": "api:workout_sessions",
+      "vers": "api:database",
+      "imports": 1
+    },
+    {
+      "de": "api:workout_sessions",
+      "vers": "api:programs",
+      "imports": 2
+    },
+    {
+      "de": "api:workout_sessions",
+      "vers": "api:progress",
+      "imports": 3
+    },
+    {
+      "de": "api:workout_sessions",
+      "vers": "api:workout_templates",
+      "imports": 2
+    },
+    {
+      "de": "api:workout_templates",
+      "vers": "api:common",
+      "imports": 6
+    },
+    {
+      "de": "api:workout_templates",
+      "vers": "api:database",
+      "imports": 1
+    },
+    {
+      "de": "mobile:academy",
+      "vers": "mobile:app",
+      "imports": 4
+    },
+    {
+      "de": "mobile:academy",
+      "vers": "mobile:community",
+      "imports": 2
+    },
+    {
+      "de": "mobile:academy",
+      "vers": "mobile:core",
+      "imports": 5
+    },
+    {
+      "de": "mobile:academy",
+      "vers": "mobile:design_system",
+      "imports": 18
+    },
+    {
+      "de": "mobile:academy",
+      "vers": "mobile:exercises",
+      "imports": 1
+    },
+    {
+      "de": "mobile:academy",
+      "vers": "mobile:progression",
+      "imports": 3
+    },
+    {
+      "de": "mobile:academy",
+      "vers": "mobile:shared",
+      "imports": 1
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:academy",
+      "imports": 4
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:authentication",
+      "imports": 7
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:carlys_profile",
+      "imports": 1
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:coaching",
+      "imports": 2
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:community",
+      "imports": 4
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:core",
+      "imports": 6
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:dashboard",
+      "imports": 1
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:design_system",
+      "imports": 2
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:exercises",
+      "imports": 2
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:mentor",
+      "imports": 1
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:notifications",
+      "imports": 2
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:nutrition",
+      "imports": 7
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:onboarding",
+      "imports": 6
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:profile",
+      "imports": 2
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:progress",
+      "imports": 3
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:progression",
+      "imports": 2
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:settings",
+      "imports": 3
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:subscription",
+      "imports": 1
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:training",
+      "imports": 1
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:workout_history",
+      "imports": 2
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:workout_program",
+      "imports": 4
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:workout_session",
+      "imports": 5
+    },
+    {
+      "de": "mobile:app",
+      "vers": "mobile:workout_template",
+      "imports": 4
+    },
+    {
+      "de": "mobile:authentication",
+      "vers": "mobile:app",
+      "imports": 5
+    },
+    {
+      "de": "mobile:authentication",
+      "vers": "mobile:carlys_profile",
+      "imports": 2
+    },
+    {
+      "de": "mobile:authentication",
+      "vers": "mobile:core",
+      "imports": 27
+    },
+    {
+      "de": "mobile:authentication",
+      "vers": "mobile:design_system",
+      "imports": 16
+    },
+    {
+      "de": "mobile:authentication",
+      "vers": "mobile:mentor",
+      "imports": 2
+    },
+    {
+      "de": "mobile:authentication",
+      "vers": "mobile:notifications",
+      "imports": 1
+    },
+    {
+      "de": "mobile:authentication",
+      "vers": "mobile:onboarding",
+      "imports": 1
+    },
+    {
+      "de": "mobile:authentication",
+      "vers": "mobile:workout_program",
+      "imports": 2
+    },
+    {
+      "de": "mobile:carlys_profile",
+      "vers": "mobile:authentication",
+      "imports": 2
+    },
+    {
+      "de": "mobile:carlys_profile",
+      "vers": "mobile:core",
+      "imports": 3
+    },
+    {
+      "de": "mobile:carlys_profile",
+      "vers": "mobile:design_system",
+      "imports": 5
+    },
+    {
+      "de": "mobile:coaching",
+      "vers": "mobile:app",
+      "imports": 4
+    },
+    {
+      "de": "mobile:coaching",
+      "vers": "mobile:authentication",
+      "imports": 2
+    },
+    {
+      "de": "mobile:coaching",
+      "vers": "mobile:carlys_profile",
+      "imports": 4
+    },
+    {
+      "de": "mobile:coaching",
+      "vers": "mobile:core",
+      "imports": 32
+    },
+    {
+      "de": "mobile:coaching",
+      "vers": "mobile:design_system",
+      "imports": 22
+    },
+    {
+      "de": "mobile:coaching",
+      "vers": "mobile:exercises",
+      "imports": 1
+    },
+    {
+      "de": "mobile:coaching",
+      "vers": "mobile:mentor",
+      "imports": 3
+    },
+    {
+      "de": "mobile:coaching",
+      "vers": "mobile:progress",
+      "imports": 2
+    },
+    {
+      "de": "mobile:coaching",
+      "vers": "mobile:subscription",
+      "imports": 1
+    },
+    {
+      "de": "mobile:coaching",
+      "vers": "mobile:workout_program",
+      "imports": 18
+    },
+    {
+      "de": "mobile:coaching",
+      "vers": "mobile:workout_session",
+      "imports": 4
+    },
+    {
+      "de": "mobile:coaching",
+      "vers": "mobile:workout_template",
+      "imports": 4
+    },
+    {
+      "de": "mobile:community",
+      "vers": "mobile:app",
+      "imports": 3
+    },
+    {
+      "de": "mobile:community",
+      "vers": "mobile:authentication",
+      "imports": 3
+    },
+    {
+      "de": "mobile:community",
+      "vers": "mobile:core",
+      "imports": 21
+    },
+    {
+      "de": "mobile:community",
+      "vers": "mobile:design_system",
+      "imports": 42
+    },
+    {
+      "de": "mobile:community",
+      "vers": "mobile:shared",
+      "imports": 4
+    },
+    {
+      "de": "mobile:core",
+      "vers": "mobile:academy",
+      "imports": 2
+    },
+    {
+      "de": "mobile:core",
+      "vers": "mobile:app",
+      "imports": 2
+    },
+    {
+      "de": "mobile:core",
+      "vers": "mobile:authentication",
+      "imports": 2
+    },
+    {
+      "de": "mobile:core",
+      "vers": "mobile:coaching",
+      "imports": 3
+    },
+    {
+      "de": "mobile:core",
+      "vers": "mobile:community",
+      "imports": 2
+    },
+    {
+      "de": "mobile:core",
+      "vers": "mobile:design_system",
+      "imports": 3
+    },
+    {
+      "de": "mobile:core",
+      "vers": "mobile:health",
+      "imports": 2
+    },
+    {
+      "de": "mobile:core",
+      "vers": "mobile:mentor",
+      "imports": 2
+    },
+    {
+      "de": "mobile:core",
+      "vers": "mobile:notifications",
+      "imports": 1
+    },
+    {
+      "de": "mobile:core",
+      "vers": "mobile:nutrition",
+      "imports": 1
+    },
+    {
+      "de": "mobile:core",
+      "vers": "mobile:onboarding",
+      "imports": 1
+    },
+    {
+      "de": "mobile:core",
+      "vers": "mobile:progress",
+      "imports": 1
+    },
+    {
+      "de": "mobile:core",
+      "vers": "mobile:progression",
+      "imports": 3
+    },
+    {
+      "de": "mobile:core",
+      "vers": "mobile:subscription",
+      "imports": 1
+    },
+    {
+      "de": "mobile:core",
+      "vers": "mobile:workout_program",
+      "imports": 2
+    },
+    {
+      "de": "mobile:core",
+      "vers": "mobile:workout_session",
+      "imports": 1
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:academy",
+      "imports": 2
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:app",
+      "imports": 6
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:authentication",
+      "imports": 1
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:carlys_profile",
+      "imports": 3
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:community",
+      "imports": 4
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:core",
+      "imports": 12
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:design_system",
+      "imports": 20
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:health",
+      "imports": 2
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:mentor",
+      "imports": 3
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:notifications",
+      "imports": 1
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:nutrition",
+      "imports": 5
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:onboarding",
+      "imports": 1
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:progress",
+      "imports": 4
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:progression",
+      "imports": 5
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:shared",
+      "imports": 1
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:workout_session",
+      "imports": 8
+    },
+    {
+      "de": "mobile:dashboard",
+      "vers": "mobile:workout_template",
+      "imports": 1
+    },
+    {
+      "de": "mobile:démarrage",
+      "vers": "mobile:app",
+      "imports": 1
+    },
+    {
+      "de": "mobile:exercises",
+      "vers": "mobile:app",
+      "imports": 3
+    },
+    {
+      "de": "mobile:exercises",
+      "vers": "mobile:authentication",
+      "imports": 1
+    },
+    {
+      "de": "mobile:exercises",
+      "vers": "mobile:core",
+      "imports": 12
+    },
+    {
+      "de": "mobile:exercises",
+      "vers": "mobile:design_system",
+      "imports": 17
+    },
+    {
+      "de": "mobile:exercises",
+      "vers": "mobile:progress",
+      "imports": 4
+    },
+    {
+      "de": "mobile:exercises",
+      "vers": "mobile:workout_session",
+      "imports": 3
+    },
+    {
+      "de": "mobile:health",
+      "vers": "mobile:authentication",
+      "imports": 1
+    },
+    {
+      "de": "mobile:health",
+      "vers": "mobile:core",
+      "imports": 7
+    },
+    {
+      "de": "mobile:health",
+      "vers": "mobile:design_system",
+      "imports": 2
+    },
+    {
+      "de": "mobile:health",
+      "vers": "mobile:progress",
+      "imports": 7
+    },
+    {
+      "de": "mobile:mentor",
+      "vers": "mobile:academy",
+      "imports": 1
+    },
+    {
+      "de": "mobile:mentor",
+      "vers": "mobile:app",
+      "imports": 2
+    },
+    {
+      "de": "mobile:mentor",
+      "vers": "mobile:authentication",
+      "imports": 1
+    },
+    {
+      "de": "mobile:mentor",
+      "vers": "mobile:core",
+      "imports": 5
+    },
+    {
+      "de": "mobile:mentor",
+      "vers": "mobile:design_system",
+      "imports": 15
+    },
+    {
+      "de": "mobile:mentor",
+      "vers": "mobile:progression",
+      "imports": 3
+    },
+    {
+      "de": "mobile:notifications",
+      "vers": "mobile:app",
+      "imports": 5
+    },
+    {
+      "de": "mobile:notifications",
+      "vers": "mobile:authentication",
+      "imports": 1
+    },
+    {
+      "de": "mobile:notifications",
+      "vers": "mobile:core",
+      "imports": 4
+    },
+    {
+      "de": "mobile:notifications",
+      "vers": "mobile:design_system",
+      "imports": 1
+    },
+    {
+      "de": "mobile:nutrition",
+      "vers": "mobile:app",
+      "imports": 7
+    },
+    {
+      "de": "mobile:nutrition",
+      "vers": "mobile:core",
+      "imports": 55
+    },
+    {
+      "de": "mobile:nutrition",
+      "vers": "mobile:design_system",
+      "imports": 53
+    },
+    {
+      "de": "mobile:nutrition",
+      "vers": "mobile:shared",
+      "imports": 8
+    },
+    {
+      "de": "mobile:onboarding",
+      "vers": "mobile:app",
+      "imports": 2
+    },
+    {
+      "de": "mobile:onboarding",
+      "vers": "mobile:authentication",
+      "imports": 3
+    },
+    {
+      "de": "mobile:onboarding",
+      "vers": "mobile:carlys_profile",
+      "imports": 6
+    },
+    {
+      "de": "mobile:onboarding",
+      "vers": "mobile:core",
+      "imports": 4
+    },
+    {
+      "de": "mobile:onboarding",
+      "vers": "mobile:dashboard",
+      "imports": 2
+    },
+    {
+      "de": "mobile:onboarding",
+      "vers": "mobile:design_system",
+      "imports": 19
+    },
+    {
+      "de": "mobile:onboarding",
+      "vers": "mobile:nutrition",
+      "imports": 5
+    },
+    {
+      "de": "mobile:onboarding",
+      "vers": "mobile:workout_program",
+      "imports": 6
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:app",
+      "imports": 3
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:authentication",
+      "imports": 6
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:carlys_profile",
+      "imports": 2
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:community",
+      "imports": 3
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:core",
+      "imports": 8
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:dashboard",
+      "imports": 1
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:design_system",
+      "imports": 13
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:health",
+      "imports": 1
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:mentor",
+      "imports": 1
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:notifications",
+      "imports": 2
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:nutrition",
+      "imports": 1
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:progress",
+      "imports": 2
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:progression",
+      "imports": 3
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:settings",
+      "imports": 1
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:shared",
+      "imports": 2
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:subscription",
+      "imports": 3
+    },
+    {
+      "de": "mobile:profile",
+      "vers": "mobile:workout_program",
+      "imports": 12
+    },
+    {
+      "de": "mobile:progress",
+      "vers": "mobile:app",
+      "imports": 5
+    },
+    {
+      "de": "mobile:progress",
+      "vers": "mobile:authentication",
+      "imports": 2
+    },
+    {
+      "de": "mobile:progress",
+      "vers": "mobile:core",
+      "imports": 21
+    },
+    {
+      "de": "mobile:progress",
+      "vers": "mobile:design_system",
+      "imports": 26
+    },
+    {
+      "de": "mobile:progress",
+      "vers": "mobile:health",
+      "imports": 1
+    },
+    {
+      "de": "mobile:progress",
+      "vers": "mobile:progression",
+      "imports": 2
+    },
+    {
+      "de": "mobile:progression",
+      "vers": "mobile:academy",
+      "imports": 3
+    },
+    {
+      "de": "mobile:progression",
+      "vers": "mobile:app",
+      "imports": 3
+    },
+    {
+      "de": "mobile:progression",
+      "vers": "mobile:authentication",
+      "imports": 2
+    },
+    {
+      "de": "mobile:progression",
+      "vers": "mobile:core",
+      "imports": 18
+    },
+    {
+      "de": "mobile:progression",
+      "vers": "mobile:design_system",
+      "imports": 23
+    },
+    {
+      "de": "mobile:progression",
+      "vers": "mobile:progress",
+      "imports": 6
+    },
+    {
+      "de": "mobile:progression",
+      "vers": "mobile:shared",
+      "imports": 2
+    },
+    {
+      "de": "mobile:progression",
+      "vers": "mobile:workout_session",
+      "imports": 5
+    },
+    {
+      "de": "mobile:settings",
+      "vers": "mobile:core",
+      "imports": 1
+    },
+    {
+      "de": "mobile:settings",
+      "vers": "mobile:design_system",
+      "imports": 1
+    },
+    {
+      "de": "mobile:shared",
+      "vers": "mobile:core",
+      "imports": 2
+    },
+    {
+      "de": "mobile:shared",
+      "vers": "mobile:design_system",
+      "imports": 4
+    },
+    {
+      "de": "mobile:subscription",
+      "vers": "mobile:app",
+      "imports": 2
+    },
+    {
+      "de": "mobile:subscription",
+      "vers": "mobile:authentication",
+      "imports": 1
+    },
+    {
+      "de": "mobile:subscription",
+      "vers": "mobile:core",
+      "imports": 5
+    },
+    {
+      "de": "mobile:subscription",
+      "vers": "mobile:design_system",
+      "imports": 12
+    },
+    {
+      "de": "mobile:subscription",
+      "vers": "mobile:onboarding",
+      "imports": 3
+    },
+    {
+      "de": "mobile:subscription",
+      "vers": "mobile:shared",
+      "imports": 1
+    },
+    {
+      "de": "mobile:training",
+      "vers": "mobile:app",
+      "imports": 2
+    },
+    {
+      "de": "mobile:training",
+      "vers": "mobile:core",
+      "imports": 1
+    },
+    {
+      "de": "mobile:training",
+      "vers": "mobile:design_system",
+      "imports": 3
+    },
+    {
+      "de": "mobile:training",
+      "vers": "mobile:shared",
+      "imports": 2
+    },
+    {
+      "de": "mobile:training",
+      "vers": "mobile:workout_session",
+      "imports": 1
+    },
+    {
+      "de": "mobile:workout_history",
+      "vers": "mobile:app",
+      "imports": 2
+    },
+    {
+      "de": "mobile:workout_history",
+      "vers": "mobile:core",
+      "imports": 16
+    },
+    {
+      "de": "mobile:workout_history",
+      "vers": "mobile:design_system",
+      "imports": 15
+    },
+    {
+      "de": "mobile:workout_history",
+      "vers": "mobile:exercises",
+      "imports": 1
+    },
+    {
+      "de": "mobile:workout_history",
+      "vers": "mobile:progress",
+      "imports": 3
+    },
+    {
+      "de": "mobile:workout_history",
+      "vers": "mobile:shared",
+      "imports": 1
+    },
+    {
+      "de": "mobile:workout_history",
+      "vers": "mobile:workout_session",
+      "imports": 27
+    },
+    {
+      "de": "mobile:workout_program",
+      "vers": "mobile:app",
+      "imports": 3
+    },
+    {
+      "de": "mobile:workout_program",
+      "vers": "mobile:authentication",
+      "imports": 4
+    },
+    {
+      "de": "mobile:workout_program",
+      "vers": "mobile:core",
+      "imports": 23
+    },
+    {
+      "de": "mobile:workout_program",
+      "vers": "mobile:design_system",
+      "imports": 25
+    },
+    {
+      "de": "mobile:workout_program",
+      "vers": "mobile:exercises",
+      "imports": 4
+    },
+    {
+      "de": "mobile:workout_program",
+      "vers": "mobile:onboarding",
+      "imports": 1
+    },
+    {
+      "de": "mobile:workout_program",
+      "vers": "mobile:shared",
+      "imports": 3
+    },
+    {
+      "de": "mobile:workout_program",
+      "vers": "mobile:workout_session",
+      "imports": 4
+    },
+    {
+      "de": "mobile:workout_program",
+      "vers": "mobile:workout_template",
+      "imports": 2
+    },
+    {
+      "de": "mobile:workout_session",
+      "vers": "mobile:app",
+      "imports": 1
+    },
+    {
+      "de": "mobile:workout_session",
+      "vers": "mobile:core",
+      "imports": 29
+    },
+    {
+      "de": "mobile:workout_session",
+      "vers": "mobile:design_system",
+      "imports": 20
+    },
+    {
+      "de": "mobile:workout_session",
+      "vers": "mobile:exercises",
+      "imports": 2
+    },
+    {
+      "de": "mobile:workout_session",
+      "vers": "mobile:progress",
+      "imports": 2
+    },
+    {
+      "de": "mobile:workout_session",
+      "vers": "mobile:workout_template",
+      "imports": 4
+    },
+    {
+      "de": "mobile:workout_template",
+      "vers": "mobile:app",
+      "imports": 1
+    },
+    {
+      "de": "mobile:workout_template",
+      "vers": "mobile:core",
+      "imports": 15
+    },
+    {
+      "de": "mobile:workout_template",
+      "vers": "mobile:design_system",
+      "imports": 11
+    },
+    {
+      "de": "mobile:workout_template",
+      "vers": "mobile:workout_session",
+      "imports": 21
+    }
+  ],
+  "routes": {
+    "admin": "api:admin",
+    "admin/auth": "api:admin",
+    "admin/community": "api:community",
+    "admin/exercises": "api:admin",
+    "admin/media": "api:media",
+    "admin/traffic": "api:traffic",
+    "admin/users": "api:admin",
+    "auth": "api:auth",
+    "auth/sessions": "api:auth",
+    "body-metrics": "api:progress",
+    "coach": "api:coach",
+    "community": "api:community",
+    "community/league": "api:community",
+    "exercises": "api:exercises",
+    "health": "api:health",
+    "internal/ai": "api:coach",
+    "metrics": "api:metrics",
+    "notifications": "api:notifications",
+    "nutrition": "api:nutrition",
+    "nutrition/foods": "api:nutrition",
+    "nutrition/meal-scans": "api:coach",
+    "nutrition/meals": "api:nutrition",
+    "nutrition/meals/:id/photo": "api:nutrition",
+    "nutrition/products": "api:nutrition",
+    "programs": "api:programs",
+    "progress": "api:progress",
+    "users": "api:auth",
+    "webhooks": "api:webhooks",
+    "workout-sessions": "api:workout_sessions",
+    "workout-sets": "api:workout_sessions",
+    "workout-templates": "api:workout_templates"
+  }
+}

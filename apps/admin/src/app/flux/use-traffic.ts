@@ -1,0 +1,51 @@
+'use client';
+
+import { type TrafficBatch } from '@carlys/api-contracts';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { adminToken } from '@/lib/admin-api';
+import { openTrafficStream, type TrafficStreamStatus } from '@/lib/traffic-stream';
+import { TrafficStats, type TrafficSnapshot } from './traffic-stats';
+
+/** Sans requête depuis ce délai, le fil le dit. */
+const QUIET_MS = 30_000;
+
+/**
+ * Le flux en direct côté page : état de la connexion, chiffres de la minute
+ * (rafraîchis chaque seconde) et chaque lot reçu transmis à [onBatch] —
+ * la ville le rejoue.
+ */
+export function useTraffic(onBatch: (batch: TrafficBatch) => void) {
+  const [status, setStatus] = useState<TrafficStreamStatus>('connecting');
+  const stats = useRef(new TrafficStats());
+  const [snapshot, setSnapshot] = useState<TrafficSnapshot>(() => new TrafficStats().snapshot(0));
+  const [now, setNow] = useState(() => Date.now());
+  // Depuis quand la page écoute : sans aucune requête, le silence se compte de là.
+  const [since] = useState(() => Date.now());
+  const received = useEffectEvent((batch: TrafficBatch) => {
+    stats.current.add(batch, Date.now());
+    onBatch(batch);
+  });
+
+  useEffect(
+    () =>
+      openTrafficStream({
+        token: adminToken.get,
+        onExpired: adminToken.expire,
+        onStatus: setStatus,
+        onBatch: (batch) => received(batch),
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const at = Date.now();
+      setNow(at);
+      setSnapshot(stats.current.snapshot(at));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const quiet = status === 'live' && now - (snapshot.lastHttpAt ?? since) > QUIET_MS;
+  return { status, snapshot, quiet };
+}

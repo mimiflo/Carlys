@@ -1,0 +1,28 @@
+/** Les textures de la ville, servies par `public/flux/` (JPEG, 1,3 Mo en tout). */
+export const TEXTURES = [
+  'eau_normal',
+  'facade_beton',
+  'facade_beton_lum',
+  'facade_beton_rug',
+  'facade_brique',
+  'facade_brique_lum',
+  'facade_brique_rug',
+  'facade_pierre',
+  'facade_pierre_lum',
+  'facade_verre',
+  'facade_verre_lum',
+  'herbe',
+  'nuages',
+  'paves',
+  'paves_normal',
+  'roche',
+  'roche_normal',
+  'route',
+  'route_normal',
+  'toit_atlas',
+  'toit_atlas_lum',
+  'toit_atlas_rug',
+  'tole',
+  'tole_normal',
+] as const;
+export type TextureName = (typeof TEXTURES)[number];

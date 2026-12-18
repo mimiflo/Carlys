@@ -14,6 +14,7 @@ supervision de la plateforme dès l'Étape 1, puis administration complète
 | Données serveur | TanStack Query 5                                            | cache, retry, refetch                                                                             |
 | Formulaires     | état React local + Zod (`zod/mini` sur les pages publiques) | aucune bibliothèque de formulaires : React Hook Form n'a jamais été installé (absent du lockfile) |
 | Contrats API    | `@carlys/api-contracts`                                     | schémas Zod, consommés par leurs **sources** (voir « Poids des pages »)                           |
+| 3D              | three.js **0.147, figé** (+ `@types/three` 0.147.1)          | la seule page `/flux`, par import dynamique ; ADR 0018                                            |
 | Tests           | vitest + Testing Library (jsdom)                            | `pnpm test`                                                                                       |
 | Port            | **3001**                                                    | `next dev --port 3001` / `next start --port 3001`                                                 |
 
@@ -329,6 +330,54 @@ Décisions :
   écrans est tenu par `src/app/tone.test.ts`, qui refuse « vous », « votre »
   et les formes en -ez hors commentaires.
 - `PUBLIC_APP_URL` (API) désigne cette application, jamais l'API.
+
+## Flux en direct (`/flux`, ADR 0018)
+
+La ville Carlys — îles des applications, tours des modules, ponts des
+chemins de requête — animée par le trafic RÉEL de l'API. Spécification :
+[`docs/product/flux-en-direct.md`](../product/flux-en-direct.md).
+
+- **Accès** : permission `traffic:read` (super-administrateur, accordée par
+  la migration `20261217100000_permission_flux_en_direct`) ; l'entrée du
+  menu suit la permission, le contrôle reste côté serveur.
+- **Flux** : `lib/traffic-stream.ts` lit `GET /admin/traffic/stream` par
+  `fetch` (un `EventSource` n'envoie pas d'en-tête `Authorization`),
+  découpe les évènements avec `lib/sse.ts` et valide chaque lot par le
+  contrat `trafficBatchSchema`. 401 oublie la session, 403 et 404 sont
+  définitifs (« Accès refusé », « Coupé ici »), une coupure réessaie après
+  1, 2, 4… 15 s ; la fin normale des deux minutes se reconnecte aussitôt.
+- **Chiffres** (`app/flux/traffic-stats.ts`) : une minute glissante. Les
+  comptes viennent des lots et sont exacts ; la médiane, le fil des
+  dernières requêtes et les requêtes « vues » d'une tour viennent de
+  l'échantillon.
+- **La ville** (`app/flux/city/`, une vingtaine de modules de moins de
+  300 lignes) : socle et retouches de shaders (`base.ts`), matériaux,
+  quartiers et plans dessinés, tours, monuments, ponts, eau et reflets,
+  lumières et ambiances, post-traitement, caméra, sélection, paquets.
+  `player.ts` rejoue chaque évènement dans la fenêtre de son lot, pont après
+  pont (`traffic-routes.ts` : de l'appli ou de la console jusqu'à la Cité
+  API et retour ; de l'API vers chaque service), et la tour du module qui a
+  servi la requête s'embrase à l'arrivée. Textures dans `public/flux/`
+  (JPEG, 1,3 Mo, chargées par cette page seulement).
+- **three.js figé en 0.147** : c'est la version sur laquelle l'éclairage, le
+  halo, l'eau et les façades ont été réglés (retouches de morceaux de
+  shaders par `onBeforeCompile`). La monter impose de recalibrer : unités de
+  lumière physiques depuis r155, morceaux renommés (`output_fragment`,
+  `encodings_fragment`), `mergeBufferGeometries` devenu `mergeGeometries`.
+- **Plan de la ville** : `city/ville.json`, écrit par
+  `python3 scripts/ville_du_code.py` (modules et liens de la carte du code,
+  préfixes de route des contrôleurs), VERSIONNÉ, à rejouer après un chantier
+  qui ajoute, supprime ou renomme des modules ou des routes. Gardé par
+  `city/ville-data.test.ts`.
+- **États** : connexion, en direct, reconnexion, coupé, refusé ; « aucune
+  requête depuis 30 secondes » ; sans WebGL, un message, les chiffres et le
+  fil restent en direct ; animations réduites, la ville ne bouge plus et
+  seules les tours s'allument. Le balancement de la vue s'arrête sous le
+  pointeur : on vise une tour immobile.
+- **Poids** : `/flux` charge 700 Kio au premier affichage (+28 Kio sur
+  `/overview` : le plan et la page) ; three.js et la ville arrivent ensuite,
+  dans un morceau à part de 543 Kio (144 Kio gzip). `bundle-weight.test.ts`
+  vérifie qu'aucune page ne l'importe statiquement.
 
 ## Poids des pages
 

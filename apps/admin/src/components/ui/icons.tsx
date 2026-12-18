@@ -39,6 +39,13 @@ export const OverviewIcon = (p: P) => (
   </Icon>
 );
 
+/** Flux en direct : un tracé de pouls. */
+export const PulseIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M3 12h4l2.5-6 4 12 2.5-6H21" />
+  </Icon>
+);
+
 export const UsersIcon = (p: P) => (
   <Icon {...p}>
     <circle cx="9" cy="8" r="3.5" />
