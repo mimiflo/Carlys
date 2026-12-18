@@ -87,6 +87,17 @@ export const envSchema = z
      */
     PRESENCE_WINDOW_SECONDS: z.coerce.number().int().min(60).max(3600).default(300),
 
+    /**
+     * Flux en direct de la console d'administration (ADR 0018) : chaque
+     * exemplaire publie dans Redis la forme de son trafic (motifs de route,
+     * durées, statuts — jamais une donnée d'utilisateur). Désactivé, rien
+     * n'écoute et la route du flux répond 404. Activé par `staging.conf`.
+     */
+    LIVE_TRAFFIC_ENABLED: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+
     // ── Authentification ────────────────────────────────────────────────────
     /** Secret de signature des access tokens JWT — obligatoire, jamais par défaut. */
     JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET doit faire au moins 32 caractères'),

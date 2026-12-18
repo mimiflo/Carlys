@@ -1,9 +1,11 @@
 import { Injectable, type NestMiddleware } from '@nestjs/common';
 import { type NextFunction, type Request, type Response } from 'express';
+import { httpTrafficEvent } from '../../common/traffic/http-traffic-event';
+import { publishTraffic, trafficWatched } from '../../common/traffic/traffic-channel';
 import { type AuthenticatedRequest } from '../../common/types/authenticated-request';
 import { PresenceService } from '../../infrastructure/presence/presence.service';
 import { HttpMetricsCollectors } from './http-metrics.collectors';
-import { routeLabel } from './route-label';
+import { routeLabel, UNMATCHED_ROUTE } from './route-label';
 
 const NS_PER_SECOND = 1e9;
 
@@ -17,6 +19,9 @@ const NS_PER_SECOND = 1e9;
  * n'est jamais appelé. Ces trois codes sont exactement ceux qu'on veut voir
  * quand quelque chose ne va pas. Un intergiciel Express entoure toute la
  * chaîne, y compris les 404 qui n'atteignent aucun contrôleur.
+ *
+ * Le même point publie aussi la forme de la requête pour le flux en direct de
+ * la console (ADR 0018), quand quelqu'un l'écoute.
  *
  * POURQUOI LA PRÉSENCE ICI AUSSI. Le principal est posé sur la requête par le
  * guard d'authentification, donc APRÈS le passage de l'intergiciel à l'aller —
@@ -45,13 +50,26 @@ export class HttpMetricsMiddleware implements NestMiddleware {
       }
       recorded = true;
       const seconds = Number(process.hrtime.bigint() - startedAt) / NS_PER_SECOND;
-      this.collectors.finished(request.method, routeLabel(request), response.statusCode, seconds);
+      const route = routeLabel(request);
+      this.collectors.finished(request.method, route, response.statusCode, seconds);
       this.recordPresence(request);
+      this.recordTraffic(request, route, response.statusCode, seconds);
     };
 
     response.on('finish', record);
     response.on('close', record);
     next();
+  }
+
+  /** Flux en direct de la console (ADR 0018) : rien n'est construit si personne n'écoute. */
+  private recordTraffic(request: Request, route: string, status: number, seconds: number): void {
+    if (!trafficWatched()) {
+      return;
+    }
+    const event = httpTrafficEvent(request, route, UNMATCHED_ROUTE, status, seconds * 1000);
+    if (event !== undefined) {
+      publishTraffic(event);
+    }
   }
 
   /**

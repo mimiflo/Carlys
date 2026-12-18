@@ -35,11 +35,7 @@ export class AppConfigService {
   }
 
   get corsOrigins(): string[] {
-    return this.config
-      .get('CORS_ORIGINS', { infer: true })
-      .split(',')
-      .map((origin) => origin.trim())
-      .filter((origin) => origin.length > 0);
+    return this.csv(this.config.get('CORS_ORIGINS', { infer: true }));
   }
 
   get logLevel(): Env['LOG_LEVEL'] {
@@ -68,6 +64,11 @@ export class AppConfigService {
 
   get presenceWindowSeconds(): number {
     return this.config.get('PRESENCE_WINDOW_SECONDS', { infer: true });
+  }
+
+  /** Flux en direct de la console (ADR 0018) : la recette seulement. */
+  get liveTrafficEnabled(): boolean {
+    return this.config.get('LIVE_TRAFFIC_ENABLED', { infer: true });
   }
 
   // ── Authentification ────────────────────────────────────────────────────

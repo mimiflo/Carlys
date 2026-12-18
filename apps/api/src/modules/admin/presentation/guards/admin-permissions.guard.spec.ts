@@ -12,6 +12,7 @@ import { AdminPlatformController } from '../http/admin-platform.controller';
 import { AdminUsersController } from '../http/admin-users.controller';
 import { type AdminRequest } from './admin-auth.guard';
 import { AdminPermissionsGuard, REQUIRED_PERMISSIONS_KEY } from './admin-permissions.guard';
+import { AdminTrafficController } from '../../../traffic/presentation/http/admin-traffic.controller';
 
 function contextFor(request: Partial<AdminRequest>): ExecutionContext {
   return {
@@ -88,6 +89,7 @@ describe('Routes d’administration : toutes déclarent leurs permissions', () =
     MediaController,
     AdminExerciseMediaController,
     AdminCommunityController,
+    AdminTrafficController,
   ];
 
   const prototypeOf = (controller: (typeof controllers)[number]): Record<string, unknown> =>
