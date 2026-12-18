@@ -304,14 +304,19 @@ schéma** au moment où le code qui les consomme arrive — jamais avant.
   les points de mesure publient sur le canal interne `carlys:trafic`
   (`common/traffic/traffic-channel.ts`, `node:diagnostics_channel`) —
   l'intergiciel des métriques HTTP, le client Redis partagé
-  (`instrumentRedisTraffic`, au seul point `sendCommand`), Prisma (évènements
-  `query`, demandés seulement quand le flux est allumé), et `tracked` /
-  `trackedFetch` autour des appels sortants (e-mails, Stripe, Open Food
-  Facts, workers du coach, FCM, jetons Google et Apple, S3 par un intergiciel
-  du SDK). Le module `traffic` regroupe par quart de seconde et publie dans
-  Redis ; l'exemplaire qui sert la console relaie à la page `/flux`. Motifs
-  de route, durées, statuts : jamais une donnée d'utilisateur. Coupé, aucun
-  abonné : publier ne coûte qu'un test de `hasSubscribers`.
+  (`instrumentRedisTraffic`, au seul point `sendCommand`), Prisma (une
+  extension de requête, `database/prisma/prisma-traffic.ts` : chaque
+  opération, réussie ou non), et `tracked` / `trackedFetch` autour des appels
+  sortants (e-mails, Stripe, Open Food Facts, workers du coach, FCM, jetons
+  Google et Apple, S3 par un intergiciel du SDK). Le module `traffic` ne
+  mesure QUE pendant qu'une console regarde : chaque exemplaire demande
+  toutes les deux secondes à Redis si le relais est abonné au canal des lots
+  (`PUBSUB NUMSUB`), et ne s'abonne au canal interne que dans ce cas, jusqu'à
+  dix secondes après la dernière console. Il regroupe alors par quart de
+  seconde et publie dans Redis ; l'exemplaire qui sert la console relaie à
+  la page `/flux`. Motifs de route, durées, statuts : jamais une donnée
+  d'utilisateur. Personne ne regarde, ou coupé : aucun abonné, et chaque
+  point de mesure s'arrête à un test de `hasSubscribers`.
 - **Sentry (cible)** : le suivi d'erreurs applicatif sera branché avec sa
   configuration réelle (DSN validé dans `env.schema.ts`) — aucune dépendance
   morte n'est installée en attendant.

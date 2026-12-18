@@ -1,21 +1,14 @@
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { type Prisma, PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
-import { publishTraffic } from '../../common/traffic/traffic-channel';
 import { AppConfigService } from '../../config/app-config.service';
-
-/**
- * `$on('query')` n'est typé que pour un client construit avec `log` dans son
- * PARAMÈTRE DE TYPE ; la classe garde le type ordinaire que tout le code
- * partage, et ce seul appel passe par cette vue.
- */
-interface QueryEvents {
-  $on(event: 'query', callback: (event: Prisma.QueryEvent) => void): void;
-}
 
 /**
  * Unique point d'accès Prisma. Les contrôleurs ne l'utilisent jamais
  * directement : seuls les repositories/services de domaine y accèdent.
+ *
+ * Flux en direct allumé, le module en sert une version étendue
+ * (`prisma-traffic.ts`), sans `$on` : aucun évènement Prisma ne s'écoute ici.
  */
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
@@ -24,17 +17,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     @InjectPinoLogger(PrismaService.name)
     private readonly logger: PinoLogger,
   ) {
-    super({
-      datasourceUrl: config.databaseUrl,
-      // Flux en direct (ADR 0018) : la durée de chaque requête SQL, jamais son
-      // texte. Prisma n'émet ces évènements que si on les lui demande ici.
-      ...(config.liveTrafficEnabled ? { log: [{ emit: 'event', level: 'query' }] } : {}),
-    });
-    if (config.liveTrafficEnabled) {
-      (this as unknown as QueryEvents).$on('query', (event) => {
-        publishTraffic({ kind: 'db', ms: event.duration, ok: true });
-      });
-    }
+    super({ datasourceUrl: config.databaseUrl });
   }
 
   async onModuleInit(): Promise<void> {

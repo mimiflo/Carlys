@@ -19,6 +19,7 @@ import request from 'supertest';
 import { type App } from 'supertest/types';
 import { AppModule } from '../src/app/app.module';
 import { configureApp } from '../src/app/configure-app';
+import { trafficWatched } from '../src/common/traffic/traffic-channel';
 import { createAdminAccount } from './support/admin-fixture';
 import { adminSession } from './support/admin-session';
 
@@ -142,6 +143,13 @@ describe('Flux en direct de la console (e2e)', () => {
     await server().get(STREAM).set('Authorization', `Bearer ${token}`).expect(403);
   });
 
+  // `PUBSUB NUMSUB` compte les abonnés de TOUT le serveur Redis : une console
+  // `/flux` ouverte en local sur le même Redis ferait échouer ce test.
+  it('personne ne regarde : aucun point de mesure ne travaille', async () => {
+    await server().get('/health/ready');
+    expect(trafficWatched()).toBe(false);
+  });
+
   it("montre une vraie requête de l'appli : son motif de route et son statut, jamais l'identifiant", async () => {
     const token = await session(watcherEmail);
     const stream = await openStream(`${baseUrl}${STREAM}`, token);
@@ -150,23 +158,37 @@ describe('Flux en direct de la console (e2e)', () => {
       expect(stream.response.headers.get('content-type')).toContain('text/event-stream');
       await stream.until((event) => event.event === 'ready');
 
-      // Une requête de l'appli, sans session. L'abonnement Redis du relais
-      // s'établit pendant que `ready` part : la requête est rejouée jusqu'à
-      // ce qu'un lot la montre, plutôt que de parier sur l'ordre d'arrivée.
+      // Une requête de l'appli, sans session, et la sonde de la base. La
+      // mesure démarre quand le collecteur voit le relais abonné (deux
+      // secondes au plus) : les requêtes sont rejouées jusqu'à ce qu'un lot
+      // les montre, plutôt que de parier sur l'ordre d'arrivée.
       const exerciseId = randomUUID();
       const target = `${baseUrl}/api/v1/exercises/${exerciseId}`;
       const { status } = await fetch(target);
-      const poke = setInterval(() => void fetch(target), 300);
+      const poke = setInterval(() => {
+        void fetch(target);
+        void fetch(`${baseUrl}/health/ready`);
+      }, 300);
       let seen: SseEvent;
+      let database: SseEvent;
       try {
         seen = await stream.until(
           (event) =>
             event.event === 'batch' &&
             (event.data as TrafficBatch).events.some((traffic) => traffic.route === ROUTE),
         );
+        database = await stream.until(
+          (event) => event.event === 'batch' && ((event.data as TrafficBatch).counts.db ?? 0) > 0,
+        );
       } finally {
         clearInterval(poke);
       }
+      expect(trafficWatched()).toBe(true);
+      expect(trafficBatchSchema.parse(database.data).events).toContainEqual({
+        kind: 'db',
+        ms: expect.any(Number) as number,
+        ok: true,
+      });
       const batch = trafficBatchSchema.parse(seen.data);
       expect(batch.events.find((traffic) => traffic.route === ROUTE)).toEqual({
         kind: 'http',

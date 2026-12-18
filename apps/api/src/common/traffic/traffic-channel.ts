@@ -6,8 +6,9 @@ import { channel } from 'node:diagnostics_channel';
  *
  * Les points de mesure (intergiciel HTTP, Redis, Prisma, e-mails, appels
  * sortants) y PUBLIENT ; seul le collecteur du module `traffic` s'y abonne,
- * et seulement quand `LIVE_TRAFFIC_ENABLED` est vrai. Sans abonné, publier ne
- * coûte qu'un test de `hasSubscribers` : la production ne paie rien.
+ * et seulement pendant qu'une console regarde (`LIVE_TRAFFIC_ENABLED` vrai,
+ * et un relais abonné aux lots). Sans abonné, publier ne coûte qu'un test de
+ * `hasSubscribers` : personne ne regarde, personne ne paie.
  *
  * La référence est gardée au niveau du module : un canal sans abonné peut
  * sinon être ramassé, et son nom recréé ailleurs n'aurait plus d'abonnés.
@@ -27,10 +28,10 @@ export function publishTraffic(event: TrafficEvent): void {
 }
 
 /**
- * Chronomètre un appel de l'API vers un service (base exceptée : Prisma a
- * ses propres évènements) et publie sa durée et son issue. L'erreur
- * éventuelle repart telle quelle ; [ok] juge une réponse reçue (un `fetch`
- * qui rend 503 a « répondu », mais a échoué).
+ * Chronomètre un appel de l'API vers un service (base comprise, par
+ * l'extension de `prisma-traffic.ts`) et publie sa durée et son issue.
+ * L'erreur éventuelle repart telle quelle ; [ok] juge une réponse reçue (un
+ * `fetch` qui rend 503 a « répondu », mais a échoué).
  */
 export async function tracked<T>(
   kind: TrafficKind,
