@@ -6,6 +6,24 @@ Acceptée — 2026-12-18, à la demande du propriétaire (« la relier directeme
 au site du staging admin, et que les flux soient en direct avec ce qui passe
 dans l'appli »).
 
+**Mise à jour du 18 décembre 2026.** On ne mesure plus que ce qu'on regarde,
+à la demande du propriétaire (« si personne ne regarde, ça sert à rien, car
+je vais le mettre en production après aussi ») :
+
+- chaque exemplaire demande à Redis toutes les deux secondes si le relais est
+  abonné au canal des lots (`PUBSUB NUMSUB`) ; il ne s'abonne au canal
+  interne, ne regroupe et ne publie que dans ce cas, et s'arrête dix
+  secondes après la dernière console ;
+- Prisma n'est plus écouté par ses évènements `query`, qui ne s'éteignent
+  jamais une fois demandés : +6 à 15 % de calcul par requête selon sa forme,
+  même sans spectateur (mesuré sur PostgreSQL local). Une extension de requête
+  (`prisma-traffic.ts`) chronomètre chaque opération seulement pendant qu'on
+  regarde ; le reste du temps, son coût se confond avec le bruit de mesure.
+  Elle compte une opération Prisma là où les évènements comptaient chaque
+  requête SQL, et une opération en échec part en rouge ;
+- côté console, un onglet caché plus de trente secondes ferme son flux et le
+  rouvre au retour : un onglet oublié ne garde pas la mesure allumée.
+
 ## Contexte
 
 La carte des flux (une ville 3D dont les ponts sont les chemins de requête)
@@ -27,16 +45,17 @@ propriétaire veut y voir le trafic RÉEL de la recette. Trois contraintes :
 2. **Collecte par `node:diagnostics_channel`** (bibliothèque standard) : les
    points de mesure publient sur le canal `carlys:trafic` —
    l'intergiciel des métriques HTTP, le client Redis partagé (au seul point
-   `sendCommand` de `RedisService`), Prisma (évènements `query`) et, autour
+   `sendCommand` de `RedisService`), Prisma (une extension de requête) et, autour
    des appels sortants, `tracked` / `trackedFetch`
    (`common/traffic/traffic-channel.ts`) : e-mails, Stripe, Open Food Facts,
    workers du coach, FCM, vérification des jetons Google et Apple, et S3 par
    un intergiciel du SDK. Sans abonné, une publication ne coûte qu'un test :
    désactivé (`LIVE_TRAFFIC_ENABLED=false`, le défaut), personne ne s'abonne.
-3. **Redis pub/sub entre exemplaires** : chaque exemplaire publie un lot
-   toutes les 250 ms sur `carlys:trafic` par une connexion dédiée ;
-   l'abonnement (une autre connexion) n'existe que tant qu'un administrateur
-   regarde.
+3. **Redis pub/sub entre exemplaires** : pendant qu'un administrateur
+   regarde, chaque exemplaire publie un lot toutes les 250 ms sur
+   `carlys:trafic:lots` par une connexion dédiée ; l'abonnement du relais (une
+   autre connexion) n'existe que dans ce cas, et c'est lui que chaque
+   exemplaire interroge pour savoir s'il doit mesurer.
 4. **SSE** (`GET /api/v1/admin/traffic/stream`, émetteur commun de
    l'ADR 0012) : le navigateur lit le flux par `fetch` avec son jeton
    (un `EventSource` ne peut pas envoyer d'en-tête). Le flux se ferme après
@@ -63,7 +82,8 @@ propriétaire veut y voir le trafic RÉEL de la recette. Trois contraintes :
 ## Avantages
 
 - Aucune donnée stockée, aucune donnée personnelle transmise.
-- Coût nul quand c'est désactivé (production).
+- Coût nul quand c'est désactivé (production), et allumé tant que personne
+  ne regarde : une commande Redis toutes les deux secondes par exemplaire.
 - Les comptes sont exacts même quand les détails sont échantillonnés.
 
 ## Inconvénients
