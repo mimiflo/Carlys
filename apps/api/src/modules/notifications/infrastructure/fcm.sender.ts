@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getMessaging, type Messaging } from 'firebase-admin/messaging';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
+import { tracked } from '../../../common/traffic/traffic-channel';
 import { AppConfigService } from '../../../config/app-config.service';
 import {
   type PushMessage,
@@ -48,14 +49,16 @@ export class FcmPushSender implements PushSenderPort {
       return 'failed';
     }
     try {
-      await messaging.send({
-        token,
-        notification: { title: message.title, body: message.body },
-        // Transmis TEL QUEL, à côté du titre et du corps : l'application le
-        // lit au toucher pour ouvrir l'écran concerné. Absent, rien n'est
-        // ajouté — FCM refuse un `data` qui ne serait pas un objet de chaînes.
-        ...(message.data === undefined ? {} : { data: message.data }),
-      });
+      await tracked('push', () =>
+        messaging.send({
+          token,
+          notification: { title: message.title, body: message.body },
+          // Transmis TEL QUEL, à côté du titre et du corps : l'application le
+          // lit au toucher pour ouvrir l'écran concerné. Absent, rien n'est
+          // ajouté — FCM refuse un `data` qui ne serait pas un objet de chaînes.
+          ...(message.data === undefined ? {} : { data: message.data }),
+        }),
+      );
       return 'sent';
     } catch (error) {
       if (isInvalidTokenError(error)) {

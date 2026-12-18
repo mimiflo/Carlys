@@ -2,6 +2,7 @@ import { type SocialProvider } from '@carlys/api-contracts';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
+import { tracked } from '../../../common/traffic/traffic-channel';
 
 /** Ce que le jeton d'identité prouve, une fois vérifié. */
 export interface SocialIdentityClaims {
@@ -91,16 +92,19 @@ export class SocialTokenVerifier {
     audiences: string[],
   ): Promise<SocialIdentityClaims> {
     try {
-      const { payload } = await jwtVerify(idToken, this.keys.keyFor(provider), {
-        issuer: ISSUERS[provider],
-        audience: audiences,
-        // jose n'exige aucun claim par défaut : un jeton sans `exp`, bien
-        // signé et bien adressé, serait éternel. Apple et Google en mettent
-        // toujours un — raison de plus pour que son absence soit un refus.
-        requiredClaims: ['sub', 'iat', 'exp'],
-        maxTokenAge: MAX_TOKEN_AGE,
-        clockTolerance: CLOCK_TOLERANCE,
-      });
+      // Flux en direct (ADR 0018) : la vérification se voit, le jeton jamais.
+      const { payload } = await tracked('identity', () =>
+        jwtVerify(idToken, this.keys.keyFor(provider), {
+          issuer: ISSUERS[provider],
+          audience: audiences,
+          // jose n'exige aucun claim par défaut : un jeton sans `exp`, bien
+          // signé et bien adressé, serait éternel. Apple et Google en mettent
+          // toujours un — raison de plus pour que son absence soit un refus.
+          requiredClaims: ['sub', 'iat', 'exp'],
+          maxTokenAge: MAX_TOKEN_AGE,
+          clockTolerance: CLOCK_TOLERANCE,
+        }),
+      );
       if (typeof payload.sub !== 'string' || payload.sub.length === 0) {
         throw new Error('sub absent');
       }

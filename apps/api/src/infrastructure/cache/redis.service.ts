@@ -2,6 +2,7 @@ import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/com
 import { Redis } from 'ioredis';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { AppConfigService } from '../../config/app-config.service';
+import { instrumentRedisTraffic } from './redis-traffic';
 
 /**
  * Client Redis partagé (cache, quotas, files BullMQ à venir).
@@ -36,6 +37,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     this.client.on('error', (error) => {
       this.logger.warn({ err: error }, 'Erreur de connexion Redis');
     });
+    if (config.liveTrafficEnabled) {
+      instrumentRedisTraffic(this.client);
+    }
   }
 
   /**

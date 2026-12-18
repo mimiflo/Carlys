@@ -1,11 +1,14 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { setTimeout as wait } from 'node:timers/promises';
+import { trackedFetch } from '../../../common/traffic/traffic-channel';
 import { type AppConfigService } from '../../../config/app-config.service';
 import { type ChatCompletion } from './chat-completion-stream';
 import { type CoachWorkerPool } from './coach-worker-pool';
 import { GenerationFailure } from './generation-end';
 import { readCompletion, refusalReason } from './openai-compatible.helpers';
 
+/** Les appels aux workers se voient dans le flux en direct (ADR 0018). */
+const fetchLlm = trackedFetch('llm');
 /** Nouvelles tentatives (429, 5xx, worker injoignable), chacune sur un AUTRE worker s'il y en a. */
 const RETRIES = 2;
 const RETRY_DELAY_MS = 1000;
@@ -49,7 +52,7 @@ export class CoachWorkerRequests {
       // temps. Jamais une annulation ni une échéance, qui ne disent rien de lui.
       let failed = false;
       try {
-        const response = await fetch(`${worker.url.replace(/\/+$/, '')}/chat/completions`, {
+        const response = await fetchLlm(`${worker.url.replace(/\/+$/, '')}/chat/completions`, {
           method: 'POST',
           // Sans flux, rien n'arrive avant la fin : l'échéance seule compte.
           signal: onText ? AbortSignal.any([signal, idle.signal]) : signal,

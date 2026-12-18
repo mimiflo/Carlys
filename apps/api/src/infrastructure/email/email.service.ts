@@ -2,6 +2,7 @@ import { type OnApplicationShutdown, Injectable, type OnModuleDestroy } from '@n
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { createTransport, type Transporter } from 'nodemailer';
 import { type DrainageResult, TravauxEnVol } from '../../common/async/travaux-en-vol';
+import { tracked } from '../../common/traffic/traffic-channel';
 import { logFingerprint, withoutEmails } from '../../common/utilities/log-privacy';
 import { AppConfigService } from '../../config/app-config.service';
 import { RedisService } from '../cache/redis.service';
@@ -175,7 +176,7 @@ export class EmailService implements OnModuleDestroy, OnApplicationShutdown {
       );
       return;
     }
-    await this.transporter.sendMail(mail);
+    await tracked('email', () => this.transporter.sendMail(mail));
     this.logger.info({ recipient, subject: mail.subject }, 'E-mail envoyé');
   }
 
