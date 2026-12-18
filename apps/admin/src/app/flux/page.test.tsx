@@ -7,6 +7,7 @@ import { type TrafficStreamOptions } from '@/lib/traffic-stream';
 import { renderWithQuery } from '@/testing/fixtures';
 import { type FluxSceneHandle } from './flux-scene';
 import FluxPage from './page';
+import { HIDDEN_MS } from './use-traffic';
 
 /**
  * La page « Flux en direct » sans WebGL : la ville est remplacée par un
@@ -14,6 +15,8 @@ import FluxPage from './page';
  * que le test pilote.
  */
 const play = vi.fn();
+const closeStream = vi.fn();
+const openStream = vi.fn();
 let stream: TrafficStreamOptions | undefined;
 
 vi.mock('next/navigation', () => ({
@@ -28,8 +31,9 @@ vi.mock('./flux-scene', () => ({
 }));
 vi.mock('@/lib/traffic-stream', () => ({
   openTrafficStream: (options: TrafficStreamOptions) => {
+    openStream();
     stream = options;
-    return () => undefined;
+    return closeStream;
   },
 }));
 
@@ -67,6 +71,8 @@ beforeEach(() => {
   adminToken.set('jeton-admin');
   adminPermissions.set(ADMIN_PERMISSIONS);
   play.mockClear();
+  openStream.mockClear();
+  closeStream.mockClear();
   stream = undefined;
 });
 
@@ -120,5 +126,42 @@ describe('FluxPage', () => {
     await act(() => vi.advanceTimersByTimeAsync(31_000));
 
     expect(screen.getByText(/Aucune requête depuis 30 secondes/)).toBeInTheDocument();
+  });
+
+  describe('onglet caché : personne ne regarde', () => {
+    const hide = (hidden: boolean) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    };
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'hidden');
+    });
+
+    it('au-delà de trente secondes, le flux se ferme ; il se rouvre au retour', async () => {
+      renderWithQuery(<FluxPage />);
+      expect(openStream).toHaveBeenCalledTimes(1);
+
+      hide(true);
+      await act(() => vi.advanceTimersByTimeAsync(HIDDEN_MS - 1000));
+      expect(closeStream).not.toHaveBeenCalled();
+      await act(() => vi.advanceTimersByTimeAsync(2000));
+      expect(closeStream).toHaveBeenCalledTimes(1);
+
+      hide(false);
+      expect(openStream).toHaveBeenCalledTimes(2);
+    });
+
+    it('un coup d’œil ailleurs ne coupe rien', async () => {
+      renderWithQuery(<FluxPage />);
+      hide(true);
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      hide(false);
+      await act(() => vi.advanceTimersByTimeAsync(HIDDEN_MS * 2));
+
+      expect(closeStream).not.toHaveBeenCalled();
+      expect(openStream).toHaveBeenCalledTimes(1);
+    });
   });
 });
